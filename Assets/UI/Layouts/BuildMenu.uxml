@@ -1,0 +1,16 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <!-- BuildMenu.uxml: the tray (filled with BuildButtons for the open category) above the category bar
+         (one CategoryButton per GameConfig category), with the Demolish tool button at its end. Driven by BuildMenuWidget. -->
+    <ui:VisualElement class="build-menu__stack" picking-mode="Ignore">
+        <ui:VisualElement name="tray" class="panel build-tray">
+            <ui:VisualElement name="tray-buttons" class="build-tray__buttons" picking-mode="Ignore" />
+            <ui:Label name="tray-empty" text="Nothing to build here yet" class="label label--dim build-tray__empty" />
+        </ui:VisualElement>
+        <ui:VisualElement class="build-categories" picking-mode="Ignore">
+            <ui:VisualElement name="categories" class="build-categories" picking-mode="Ignore" />
+            <ui:Button name="demolish" class="category-button category-button--danger">
+                <ui:Label text="Demolish" class="label category-button__name" picking-mode="Ignore" />
+            </ui:Button>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

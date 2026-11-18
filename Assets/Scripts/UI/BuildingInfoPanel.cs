@@ -1,196 +1,230 @@
 using System;
 using System.Collections.Generic;
-using TMPro;
+using Puzzle.Buildings;
+using Puzzle.Core;
+using Puzzle.Economy;
+using Puzzle.Player;
+using Puzzle.Population;
+using Puzzle.Terrain;
+using Puzzle.Transport;
 using UnityEngine;
-using UnityEngine.UI;
+using UnityEngine.UIElements;
 
-/// <summary>
-/// The box that pops up when a building is selected. Shows its name and one progress row
-/// per production / upkeep timer. To add a new section, add it in Show().
-/// It lives in the screen-space Canvas but follows the building's on-screen position,
-/// so it floats above the building at a constant, readable size.
-/// </summary>
-public class BuildingInfoPanel : MonoBehaviour
+namespace Puzzle.UI
 {
-    [SerializeField] private TMP_Text title;
-    [SerializeField] private Button closeButton;
-    [Tooltip("Rows are added under this.")]
-    [SerializeField] private Transform content;
-    [Tooltip("A disabled ProgressRow that gets copied for each row.")]
-    [SerializeField] private ProgressRow rowTemplate;
-
-    [Header("Follow building")]
-    [Tooltip("Defaults to Camera.main.")]
-    [SerializeField] private Camera cam;
-    [Tooltip("World units above the top of the building's model.")]
-    [SerializeField] private float heightAboveBuilding = 0.5f;
-    [Tooltip("Extra offset in canvas pixels.")]
-    [SerializeField] private Vector2 screenOffset;
-
-    public PlacedBuilding Building { get; private set; }
-
-    // Each live row and how to refresh it every frame.
-    private readonly List<(ProgressRow row, Func<string> text, Func<float> progress)> _rows =
-        new List<(ProgressRow, Func<string>, Func<float>)>();
-
-    private RectTransform _rect;
-    private RectTransform _parentRect;
-    private Canvas _canvas;
-    private Vector3 _worldAnchor;
-
-    private void Awake()
+    /// <summary>
+    /// The info box for one selected building (layout: UI/Layouts/BuildingInfo.uxml). Created by
+    /// SelectionInfoWidget, one per selected building. Floats above its building at a constant size and
+    /// lists what the building does, refreshed every frame. To show something new, add a section in
+    /// <see cref="BuildSections"/> using <see cref="AddInfoRow"/> or <see cref="AddProgressRow"/>.
+    /// </summary>
+    public class BuildingInfoPanel : Widget
     {
-        if (closeButton != null) closeButton.onClick.AddListener(Hide);
-        if (rowTemplate != null) rowTemplate.gameObject.SetActive(false);
-        CacheLayout();
-    }
+        /// <summary>The building this box describes.</summary>
+        public Building Building { get; }
 
-    // Also called from Show, which can run before Awake while the panel is still disabled.
-    private void CacheLayout()
-    {
-        if (_rect != null) return;
+        private readonly Game _game;
+        private readonly VisualTreeAsset _progressRowTemplate;
+        private readonly VisualTreeAsset _infoRowTemplate;
+        private readonly VisualElement _content;
+        private readonly Vector3 _worldAnchor;
 
-        _rect = (RectTransform)transform;
-        _parentRect = transform.parent as RectTransform;
-        _canvas = GetComponentInParent<Canvas>(true);
+        // The rows currently shown, and how to refresh each of them every frame.
+        private readonly List<Widget> _rows = new List<Widget>();
+        private readonly List<Action> _refreshers = new List<Action>();
 
-        // Bottom-center sits on the point above the building; the box grows upward.
-        _rect.pivot = new Vector2(0.5f, 0f);
-    }
-
-    public void Show(PlacedBuilding building)
-    {
-        if (building == null)
+        public BuildingInfoPanel(VisualElement root, Building building, Game game, PlayerController player,
+            VisualTreeAsset progressRowTemplate, VisualTreeAsset infoRowTemplate, float heightAboveBuilding) : base(root)
         {
-            Hide();
-            return;
+            Building = building;
+            _game = game;
+            _progressRowTemplate = progressRowTemplate;
+            _infoRowTemplate = infoRowTemplate;
+            _worldAnchor = building.GetTopCenter(heightAboveBuilding);
+
+            Q<Label>("title").text = building.DisplayName;
+            _content = Q<VisualElement>("content");
+            Q<Button>("close").clicked += () => player.Deselect(building);
+
+            // Rebuild when people move in or out, or when roads/buildings change who reaches this building.
+            House house = building.House;
+            if (house != null)
+            {
+                house.ResidentsChanged += OnResidentsChanged;
+                OnDispose(() => house.ResidentsChanged -= OnResidentsChanged);
+            }
+            if (house != null || building.Storage != null)
+            {
+                game.Supply.Changed += BuildSections;
+                OnDispose(() => game.Supply.Changed -= BuildSections);
+            }
+
+            BuildSections();
         }
 
-        Building = building;
-        _worldAnchor = GetWorldAnchor(building);
-        if (title != null) title.text = building.Data != null ? building.Data.DisplayName : building.name;
-
-        ClearRows();
-
-        foreach (ResourceProducer producer in building.GetComponents<ResourceProducer>())
+        /// <summary>Called every frame (after the camera moved) to refresh rows and follow the building.</summary>
+        public void LateUpdate(Camera camera)
         {
-            AddRow(() => $"Producing {ResourceAmount.Format(producer.Output)}",
-                   () => producer.Progress);
+            foreach (Action refresh in _refreshers)
+            {
+                refresh();
+            }
+
+            if (Root.panel != null && camera != null)
+            {
+                Vector2 position = RuntimePanelUtils.CameraTransformWorldToPanel(Root.panel, _worldAnchor, camera);
+                Root.style.left = position.x;
+                Root.style.top = position.y;
+            }
         }
 
-        foreach (ResourceConsumer consumer in building.GetComponents<ResourceConsumer>())
+        public override void Dispose()
         {
-            AddRow(() => UpkeepText(consumer), () => consumer.Progress);
+            ClearRows();
+            base.Dispose();
         }
 
-        gameObject.SetActive(true);
-        Refresh();
-        FollowBuilding();
-    }
+        // ---------- Sections ----------
 
-    public void Hide()
-    {
-        Building = null;
-        ClearRows();
-        gameObject.SetActive(false);
-    }
-
-    private void Update()
-    {
-        // The building may have been destroyed while the panel was open.
-        if (Building == null)
+        private void BuildSections()
         {
-            Hide();
-            return;
+            ClearRows();
+
+            if (Building.Producer != null)
+            {
+                Producer producer = Building.Producer;
+                string land = $"{(producer.Efficiency * 100f):0}% speed";
+                // Real output on the last tick (land efficiency x what a harvester found).
+                AddInfoRow(() => ("Produces", UIFormat.RatesPerTick(producer.OutputPerTick, "+", producer.LastMultiplier), producer.LastMultiplier <= 0f));
+                AddInfoRow(() => ("Land", land, producer.Efficiency < 1f));
+            }
+
+            if (Building.Harvester != null)
+            {
+                Harvester harvester = Building.Harvester;
+                string what = Building.Data.HarvestTag.ToString();
+                AddInfoRow(() => ("Harvesting",
+                    $"{what} in {harvester.MatchingCells()} tiles · {harvester.LastFraction * 100f:0}%",
+                    harvester.LastFraction < 0.5f));
+            }
+
+            if (Building.Inventory != null)
+            {
+                Inventory inventory = Building.Inventory;
+                AddInfoRow(() => ("Stock", StockText(inventory), false));
+            }
+
+            if (Building.Upkeep != null)
+            {
+                string upkeep = UIFormat.RatesPerTick(Building.Upkeep.CostPerTick, "-");
+                AddInfoRow(() => ("Upkeep", upkeep, true));
+            }
+
+            StorageCollector storage = Building.Storage;
+            if (storage != null)
+            {
+                AddInfoRow(() => ("Storage", "shared pool", false));
+                AddInfoRow(() => ("Collecting", $"{UIFormat.Number(storage.CollectedLastTick)} / tick", false));
+                AddLinkRows(_game.Supply.ProducersFor(Building), "Collecting from");
+            }
+
+            House house = Building.House;
+            if (house != null)
+            {
+                AddProgressRow(() => $"Residents: {house.ResidentCount} / {house.Capacity}",
+                               () => house.Capacity > 0 ? (float)house.ResidentCount / house.Capacity : 0f);
+
+                AddLinkRows(_game.Supply.SuppliersFor(Building), "Supplied by");
+
+                foreach (Person person in house.Residents)
+                {
+                    AddInfoRow(() => (person.ToString(), ResidentStatus(person), person.IsIncomeBlocked));
+                }
+            }
         }
 
-        Refresh();
-    }
-
-    // LateUpdate: runs after the camera moved this frame, so the panel doesn't lag behind.
-    private void LateUpdate()
-    {
-        if (Building != null) FollowBuilding();
-    }
-
-    // ---------- Positioning ----------
-
-    private void FollowBuilding()
-    {
-        CacheLayout();
-        if (_parentRect == null) return;
-
-        Camera camera = cam != null ? cam : Camera.main;
-        if (camera == null) return;
-
-        Vector3 screen = camera.WorldToScreenPoint(_worldAnchor);
-
-        // Overlay canvases convert with no camera; Screen Space - Camera canvases need theirs.
-        Camera canvasCamera = _canvas != null && _canvas.renderMode != RenderMode.ScreenSpaceOverlay
-            ? _canvas.worldCamera
-            : null;
-
-        if (RectTransformUtility.ScreenPointToLocalPointInRectangle(_parentRect, screen, canvasCamera, out Vector2 local))
+        /// <summary>One row per linked building ("Supplied by Farmland   5 roads"), or a warning if there are none.</summary>
+        private void AddLinkRows(IReadOnlyList<Link> links, string label)
         {
-            _rect.localPosition = local + screenOffset;
-        }
-    }
+            if (links.Count == 0)
+            {
+                int max = _game.Supply.MaxDistance;
+                AddInfoRow(() => (label, $"nothing within {max} roads", true));
+                return;
+            }
 
-    /// <summary>Point just above the top-center of the building's model.</summary>
-    private Vector3 GetWorldAnchor(PlacedBuilding building)
-    {
-        Renderer[] renderers = building.GetComponentsInChildren<Renderer>();
-        if (renderers.Length == 0) return building.transform.position + Vector3.up * heightAboveBuilding;
-
-        Bounds bounds = renderers[0].bounds;
-        for (int i = 1; i < renderers.Length; i++)
-        {
-            bounds.Encapsulate(renderers[i].bounds);
+            foreach (Link link in links)
+            {
+                string name = link.Building.DisplayName;
+                string distance = $"{link.RoadDistance} road{(link.RoadDistance == 1 ? "" : "s")}";
+                AddInfoRow(() => ($"{label} {name}", distance, false));
+            }
         }
 
-        return new Vector3(bounds.center.x, bounds.max.y + heightAboveBuilding, bounds.center.z);
-    }
-
-    // ---------- Rows ----------
-
-    private void AddRow(Func<string> text, Func<float> progress)
-    {
-        if (rowTemplate == null || content == null) return;
-
-        ProgressRow row = Instantiate(rowTemplate, content);
-        row.gameObject.SetActive(true);
-        _rows.Add((row, text, progress));
-    }
-
-    private void ClearRows()
-    {
-        foreach (var entry in _rows)
+        /// <summary>"23 Wheat, 4 Wood", or "empty".</summary>
+        private static string StockText(Inventory inventory)
         {
-            if (entry.row != null) Destroy(entry.row.gameObject);
-        }
-        _rows.Clear();
-    }
-
-    private void Refresh()
-    {
-        foreach (var entry in _rows)
-        {
-            entry.row.Set(entry.text(), entry.progress());
-        }
-    }
-
-    private static string UpkeepText(ResourceConsumer consumer)
-    {
-        // Show the total this building will pay next tick (per resident x residents).
-        int residents = consumer.Residents;
-        var total = new List<ResourceAmount>();
-        foreach (ResourceAmount item in consumer.PerResident)
-        {
-            total.Add(new ResourceAmount(item.Type, item.Amount * residents));
+            var parts = new List<string>();
+            foreach (var pair in inventory.Contents)
+            {
+                parts.Add($"{UIFormat.Whole(pair.Value)} {pair.Key.DisplayName}");
+            }
+            return parts.Count > 0 ? string.Join(", ", parts) : "empty";
         }
 
-        string text = ResourceAmount.Format(total);
-        string upkeep = string.IsNullOrEmpty(text) ? "Upkeep: nothing (no residents)" : $"Upkeep: {text}";
-        return consumer.IsSupplied ? upkeep : upkeep + " (short!)";
+        /// <summary>"Fed, +0.04 Money / tick" or "Starving, +0 Money / tick".</summary>
+        private string ResidentStatus(Person person)
+        {
+            var status = new List<string>();
+            foreach (NeedState need in person.Needs)
+            {
+                status.Add(need.StatusLabel);
+            }
+
+            string money = _game.Config.Money != null ? _game.Config.Money.DisplayName : "Money";
+            status.Add($"{UIFormat.SignedRate(person.IncomePerTick(_game.Config))} {money} / tick");
+            return string.Join(", ", status);
+        }
+
+        private void OnResidentsChanged(House house) => BuildSections();
+
+        // ---------- Rows ----------
+
+        /// <summary>Adds a "Label ..... Value" row; <paramref name="read"/> is called every frame.</summary>
+        private void AddInfoRow(Func<(string label, string value, bool negative)> read)
+        {
+            var row = new InfoRowWidget(Spawn(_infoRowTemplate, _content));
+            Action refresh = () =>
+            {
+                var (label, value, negative) = read();
+                row.Set(label, value, negative);
+            };
+
+            refresh();
+            _rows.Add(row);
+            _refreshers.Add(refresh);
+        }
+
+        /// <summary>Adds a label + bar row; both functions are called every frame.</summary>
+        private void AddProgressRow(Func<string> text, Func<float> progress)
+        {
+            var row = new ProgressRowWidget(Spawn(_progressRowTemplate, _content));
+            Action refresh = () => row.Set(text(), progress());
+
+            refresh();
+            _rows.Add(row);
+            _refreshers.Add(refresh);
+        }
+
+        private void ClearRows()
+        {
+            foreach (Widget row in _rows)
+            {
+                row.Root.RemoveFromHierarchy();
+                row.Dispose();
+            }
+            _rows.Clear();
+            _refreshers.Clear();
+        }
     }
 }

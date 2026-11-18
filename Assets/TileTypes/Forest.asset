@@ -19,6 +19,11 @@ MonoBehaviour:
   fertility: 1
   resource: {fileID: 0}
   resourceAmount: 0
+  hasAbundance: 1
+  startingAbundance: 1
+  regrowthPerTick: 0.0001
+  abundanceLabel: Trees
+  scaleModelsWithAbundance: 1
   decorations:
     prefabs:
     - {fileID: 2737371462357257608, guid: 777e72b21c36948798cffeb68f6915f5, type: 3}

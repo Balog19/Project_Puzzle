@@ -1,0 +1,17 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <!-- HUD.uxml: the root layout. Set it as the UIDocument's Source Asset.
+         Each section is a nested template (like nesting UMG widgets) driven by a widget class:
+         top-bar -> TopBarWidget, build-menu -> BuildMenuWidget,
+         selection-info -> SelectionInfoWidget (one BuildingInfo box per selected building),
+         tile-tooltip -> TileTooltipWidget (follows the mouse). -->
+    <ui:Template name="TopBar" src="/Assets/UI/Layouts/TopBar.uxml" />
+    <ui:Template name="BuildMenu" src="/Assets/UI/Layouts/BuildMenu.uxml" />
+    <ui:Template name="TileTooltip" src="/Assets/UI/Layouts/TileTooltip.uxml" />
+    <Style src="/Assets/UI/Styles/Game.uss" />
+    <ui:VisualElement name="hud" class="hud" picking-mode="Ignore">
+        <ui:VisualElement name="selection-info" class="layer" picking-mode="Ignore" />
+        <ui:Instance template="TopBar" name="top-bar" class="top-bar" picking-mode="Ignore" />
+        <ui:Instance template="BuildMenu" name="build-menu" class="build-menu" picking-mode="Ignore" />
+        <ui:Instance template="TileTooltip" name="tile-tooltip" class="tile-tooltip" picking-mode="Ignore" />
+    </ui:VisualElement>
+</ui:UXML>

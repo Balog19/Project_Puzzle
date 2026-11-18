@@ -1,0 +1,296 @@
+/*
+ * Game.uss: the one stylesheet for the whole HUD.
+ * Change the variables below to restyle everything at once.
+ * Naming: .block, .block__part, .block--variant (BEM), matching the class names in the UXML layouts.
+ */
+
+:root {
+    --panel-bg: rgba(18, 22, 28, 0.88);
+    --panel-border: rgba(255, 255, 255, 0.12);
+    --text: rgb(236, 236, 236);
+    --text-dim: rgb(165, 172, 182);
+    --accent: rgb(240, 190, 60);
+    --bar-bg: rgba(255, 255, 255, 0.12);
+    --bar-fill: rgb(110, 190, 90);
+    --negative: rgb(235, 95, 85);
+    --danger: rgb(215, 70, 60);
+    --button-bg: rgba(40, 46, 56, 0.95);
+    --button-hover: rgba(60, 68, 82, 0.95);
+    --radius: 6px;
+    --edge: 16px;
+}
+
+/* ---------- Shared ---------- */
+
+.hud {
+    flex-grow: 1;
+}
+
+/* A full-screen, click-through layer (e.g. for floating info boxes). */
+.layer {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+.panel {
+    background-color: var(--panel-bg);
+    border-width: 1px;
+    border-color: var(--panel-border);
+    border-radius: var(--radius);
+    padding: 8px 12px;
+}
+
+.label {
+    color: var(--text);
+    font-size: 16px;
+    margin: 0;
+    padding: 0;
+}
+
+.label--dim {
+    color: var(--text-dim);
+    font-size: 13px;
+}
+
+.label--title {
+    font-size: 18px;
+    -unity-font-style: bold;
+}
+
+.label--small {
+    font-size: 13px;
+}
+
+.label--negative {
+    color: var(--negative);
+}
+
+/* ---------- Top bar ---------- */
+
+.top-bar {
+    position: absolute;
+    left: var(--edge);
+    top: var(--edge);
+}
+
+.top-bar__content {
+    flex-direction: row;
+    align-items: center;
+}
+
+.top-bar__resources {
+    flex-direction: row;
+}
+
+.top-bar__item {
+    margin-right: 24px;
+}
+
+/* ---------- Build menu ---------- */
+
+/* Full-width strip along the bottom; the tray sits above the category bar. */
+.build-menu {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: var(--edge);
+    align-items: center;
+}
+
+.build-menu__stack {
+    align-items: center;
+}
+
+.build-categories {
+    flex-direction: row;
+}
+
+.category-button {
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    min-width: 170px;
+    height: 56px;
+    margin: 0 4px;
+    padding: 0 16px;
+    background-color: var(--button-bg);
+    border-width: 2px;
+    border-color: var(--panel-border);
+    border-radius: var(--radius);
+}
+
+.category-button:hover {
+    background-color: var(--button-hover);
+}
+
+.category-button--open {
+    border-color: var(--accent);
+    background-color: var(--button-hover);
+}
+
+/* Tool buttons that destroy things (Demolish). */
+.category-button--danger {
+    border-color: var(--danger);
+    margin-left: 16px;
+}
+
+.category-button--danger.category-button--open {
+    background-color: var(--danger);
+}
+
+.category-button__icon {
+    width: 28px;
+    height: 28px;
+    margin-right: 8px;
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+.category-button__name {
+    font-size: 18px;
+    -unity-font-style: bold;
+}
+
+.build-tray {
+    flex-direction: row;
+    margin-bottom: 8px;
+    padding: 8px;
+}
+
+.build-tray__buttons {
+    flex-direction: row;
+}
+
+.build-tray__empty {
+    padding: 8px 16px;
+}
+
+.build-button {
+    flex-direction: column;
+    align-items: center;
+    width: 96px;
+    margin: 0 4px;
+    padding: 8px 6px;
+    background-color: var(--button-bg);
+    border-width: 2px;
+    border-color: var(--panel-border);
+    border-radius: var(--radius);
+}
+
+.build-button:hover {
+    background-color: var(--button-hover);
+}
+
+.build-button:disabled {
+    opacity: 0.45;
+}
+
+.build-button--active {
+    border-color: var(--accent);
+}
+
+.build-button__icon {
+    width: 48px;
+    height: 48px;
+    margin-bottom: 6px;
+    border-radius: 4px;
+    background-color: var(--bar-bg);
+    justify-content: center;
+    align-items: center;
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+.build-button__icon-letter {
+    color: var(--text);
+    font-size: 24px;
+    -unity-font-style: bold;
+    margin: 0;
+    padding: 0;
+}
+
+.build-button__name,
+.build-button__cost {
+    -unity-text-align: middle-center;
+}
+
+/* ---------- Building info ---------- */
+
+/* Positioned every frame by BuildingInfoPanel; translate puts its bottom-center on the building. */
+.info-panel {
+    position: absolute;
+    translate: -50% -100%;
+    width: 260px;
+}
+
+.info-panel__header {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+}
+
+.close-button {
+    width: 22px;
+    height: 22px;
+    margin: 0;
+    padding: 0;
+    background-color: var(--button-bg);
+    border-width: 0;
+    border-radius: 4px;
+    color: var(--text);
+    -unity-text-align: middle-center;
+}
+
+.close-button:hover {
+    background-color: var(--button-hover);
+}
+
+/* ---------- Progress row ---------- */
+
+.progress-row {
+    margin-top: 6px;
+}
+
+.progress-bar {
+    height: 8px;
+    margin-top: 3px;
+    background-color: var(--bar-bg);
+    border-radius: 3px;
+    overflow: hidden;
+}
+
+.progress-bar__fill {
+    height: 100%;
+    width: 0;
+    background-color: var(--bar-fill);
+}
+
+/* ---------- Info row ---------- */
+
+.info-row {
+    flex-direction: row;
+    justify-content: space-between;
+    margin-top: 4px;
+}
+
+.info-row__value {
+    -unity-text-align: middle-right;
+}
+
+/* ---------- Tile tooltip ---------- */
+
+/* Positioned at the mouse every frame by TileTooltipWidget. */
+.tile-tooltip {
+    position: absolute;
+}
+
+.tooltip {
+    padding: 6px 10px;
+    max-width: 260px;
+}
+
+.tooltip__text {
+    white-space: normal;
+}

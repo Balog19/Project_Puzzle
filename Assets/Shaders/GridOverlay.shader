@@ -1,6 +1,6 @@
-// Draws a GridMap's cell lines in world space, plus the filled hovered cells.
+// Draws a GridMap's cell lines in world space, plus the filled hovered cells and an optional range circle.
 // The mesh/UVs don't matter: any part of the surface that overlaps the grid draws it.
-// _GridOrigin, _GridParams and _HoverRect are set per-renderer by GridVisual.
+// _GridOrigin, _GridParams, _HoverRect, _MouseCell, _HoverValid, _RangeRect and _RangeRadius are set per-renderer by GridView.
 Shader "Puzzle/GridOverlay"
 {
     Properties
@@ -10,6 +10,7 @@ Shader "Puzzle/GridOverlay"
         _HoverColor ("Hover Color", Color) = (1, 1, 1, 0.35)
         _MouseColor ("Mouse Color", Color) = (1, 0.9, 0.1, 0.6)
         _InvalidColor ("Invalid Color", Color) = (1, 0.2, 0.2, 0.45)
+        _RangeColor ("Range Color", Color) = (0.35, 0.65, 1, 0.22)
         _LineWidth ("Line Width (fraction of cell)", Range(0.001, 0.25)) = 0.03
 
         [HideInInspector] _GridOrigin ("Grid Origin", Vector) = (0, 0, 0, 0)
@@ -17,6 +18,8 @@ Shader "Puzzle/GridOverlay"
         [HideInInspector] _HoverRect ("Hover Rect (minX, minY, maxX, maxY)", Vector) = (-1, -1, -2, -2)
         [HideInInspector] _MouseCell ("Mouse Cell", Vector) = (-1, -1, 0, 0)
         [HideInInspector] _HoverValid ("Hover Valid", Float) = 1
+        [HideInInspector] _RangeRect ("Range Footprint (minX, minY, maxX, maxY exclusive)", Vector) = (0, 0, 0, 0)
+        [HideInInspector] _RangeRadius ("Range Radius (cells, < 0 = off)", Float) = -1
     }
 
     SubShader
@@ -50,12 +53,15 @@ Shader "Puzzle/GridOverlay"
                 half4 _HoverColor;
                 half4 _MouseColor;
                 half4 _InvalidColor;
+                half4 _RangeColor;
                 float _LineWidth;
                 float4 _GridOrigin;
                 float4 _GridParams;
                 float4 _HoverRect;
                 float4 _MouseCell;
                 float _HoverValid;
+                float4 _RangeRect;
+                float _RangeRadius;
             CBUFFER_END
 
             struct Attributes
@@ -98,14 +104,24 @@ Shader "Puzzle/GridOverlay"
                 float2 lines = 1.0 - smoothstep(_LineWidth * 0.5 - aa, _LineWidth * 0.5 + aa, distToLine);
                 float lineMask = max(lines.x, lines.y);
 
-                // Cell fill priority: mouse cell > hovered rectangle > base color.
+                // Cell fill priority: mouse cell > hovered rectangle > range circle > base color.
                 // The hovered rectangle turns to the invalid color when _HoverValid is 0.
                 float2 cell = floor(g);
                 bool hovered = all(cell >= _HoverRect.xy) && all(cell <= _HoverRect.zw);
                 bool inside = all(g >= 0.0) && all(g < gridSize);
                 bool isMouse = all(cell == _MouseCell.xy);
+
+                // Range: the cell's centre is within _RangeRadius of the footprint (same rule as GridMap.DistanceToFootprint).
+                float2 center = cell + 0.5;
+                float2 outside = max(max(_RangeRect.xy - center, 0.0), center - _RangeRect.zw);
+                bool inRange = _RangeRadius >= 0.0 && length(outside) <= _RangeRadius;
+
                 half4 hoverFill = _HoverValid > 0.5 ? _HoverColor : _InvalidColor;
-                half4 fill = !inside ? _CellColor : isMouse ? _MouseColor : hovered ? hoverFill : _CellColor;
+                half4 fill = !inside ? _CellColor
+                           : isMouse ? _MouseColor
+                           : hovered ? hoverFill
+                           : inRange ? _RangeColor
+                           : _CellColor;
 
                 return lerp(fill, _LineColor, lineMask);
             }

@@ -1,0 +1,6 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <!-- TileTooltip.uxml: the box that follows the mouse with info about the tile or the placement (TileTooltipWidget). -->
+    <ui:VisualElement class="panel tooltip" picking-mode="Ignore">
+        <ui:Label name="text" text="Tile" class="label label--small tooltip__text" picking-mode="Ignore" enable-rich-text="true" />
+    </ui:VisualElement>
+</ui:UXML>

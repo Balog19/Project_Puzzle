@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Water
   m_EditorClassIdentifier: Assembly-CSharp::TileType
   displayName: Water
-  color: {r: 0.4862745, g: 0.76862746, b: 0.70980394, a: 1}
+  color: {r: 0.20784314, g: 0.78039217, b: 0.74509805, a: 1}
   tags: 8
   buildable: 0
   fertility: 1

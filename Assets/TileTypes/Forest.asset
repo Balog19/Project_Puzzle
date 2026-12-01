@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Forest
   m_EditorClassIdentifier: Assembly-CSharp::TileType
   displayName: Forest
-  color: {r: 0.2901961, g: 0.5803922, b: 0.52156866, a: 1}
+  color: {r: 0.96862745, g: 0.72156864, b: 0.78431374, a: 1}
   tags: 5
   buildable: 1
   fertility: 1

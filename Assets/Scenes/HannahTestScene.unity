@@ -355,6 +355,8 @@ MonoBehaviour:
     minZoom: 2
     maxZoom: 30
     zoomSmoothing: 12
+    boundsPadding: 4
+    orthographicDistance: 60
   hud: {fileID: 0}
 --- !u!1 &410087039
 GameObject:
@@ -447,13 +449,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 410087039}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.3162713, y: 0.6324338, z: -0.18528855, w: 0.6823988}
+  m_LocalRotation: {x: 0.23157635, y: 0.8310359, z: -0.28413337, w: 0.41835392}
   m_LocalPosition: {x: 6.7628336, y: 3.162878, z: -3.7371664}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 41.76, y: 90, z: 11.378}
+  m_LocalEulerAnglesHint: {x: 41.76, y: 130.91, z: 11.378}
 --- !u!114 &410087042
 MonoBehaviour:
   m_ObjectHideFlags: 0

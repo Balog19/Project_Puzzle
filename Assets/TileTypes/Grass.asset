@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Grass
   m_EditorClassIdentifier: Assembly-CSharp::TileType
   displayName: Grass
-  color: {r: 0.3647059, g: 0.68235296, b: 0.61960787, a: 1}
+  color: {r: 0.95686275, g: 0.92156863, b: 0.8666667, a: 1}
   tags: 1
   buildable: 1
   fertility: 1

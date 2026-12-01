@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Rock
   m_EditorClassIdentifier: Assembly-CSharp::TileType
   displayName: Rock
-  color: {r: 0.11294054, g: 0.15240186, b: 0.16981131, a: 1}
+  color: {r: 0.5176471, g: 0.3882353, b: 0.72156864, a: 1}
   tags: 32
   buildable: 0
   fertility: 1

@@ -13,12 +13,17 @@ MonoBehaviour:
   m_Name: Grass
   m_EditorClassIdentifier: Assembly-CSharp::TileType
   displayName: Grass
-  color: {r: 0.11111936, g: 0.735849, b: 0, a: 1}
+  color: {r: 0.3647059, g: 0.68235296, b: 0.61960787, a: 1}
   tags: 1
   buildable: 1
   fertility: 1
   resource: {fileID: 0}
   resourceAmount: 0
+  hasAbundance: 0
+  startingAbundance: 1
+  regrowthPerTick: 0.0001
+  abundanceLabel: Abundance
+  scaleModelsWithAbundance: 1
   decorations:
     prefabs: []
     spawnChance: 1

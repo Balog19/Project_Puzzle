@@ -1,6 +1,9 @@
-// Draws a GridMap's cell lines in world space, plus the filled hovered cells and an optional range circle.
+// Draws the playable map's overlay in world space (Anno style):
+// - a thick dark border around the playable area, always;
+// - grid lines only in a soft-edged circle around _GridFocus (what's being placed), when _GridFocus.z is 1;
+// - filled cells: mouse cell, hovered/footprint rectangle, and an optional range circle.
 // The mesh/UVs don't matter: any part of the surface that overlaps the grid draws it.
-// _GridOrigin, _GridParams, _HoverRect, _MouseCell, _HoverValid, _RangeRect and _RangeRadius are set per-renderer by GridView.
+// _GridOrigin, _GridParams, _GridFocus, _HoverRect, _MouseCell, _HoverValid, _RangeRect and _RangeRadius are set per-renderer by GridView.
 Shader "Puzzle/GridOverlay"
 {
     Properties
@@ -12,9 +15,14 @@ Shader "Puzzle/GridOverlay"
         _InvalidColor ("Invalid Color", Color) = (1, 0.2, 0.2, 0.45)
         _RangeColor ("Range Color", Color) = (0.35, 0.65, 1, 0.22)
         _LineWidth ("Line Width (fraction of cell)", Range(0.001, 0.25)) = 0.03
+        _GridRadius ("Grid Radius While Placing (cells)", Float) = 6
+        _GridFade ("Grid Fade Width (cells)", Float) = 2
+        _BorderColor ("Map Border Color", Color) = (0.08, 0.08, 0.08, 0.9)
+        _BorderWidth ("Map Border Width (cells)", Range(0, 1)) = 0.15
 
         [HideInInspector] _GridOrigin ("Grid Origin", Vector) = (0, 0, 0, 0)
         [HideInInspector] _GridParams ("Grid Params (width, height, cellSize)", Vector) = (10, 10, 1, 0)
+        [HideInInspector] _GridFocus ("Grid Focus (x, y in cells, z = 1 to show lines)", Vector) = (0, 0, 0, 0)
         [HideInInspector] _HoverRect ("Hover Rect (minX, minY, maxX, maxY)", Vector) = (-1, -1, -2, -2)
         [HideInInspector] _MouseCell ("Mouse Cell", Vector) = (-1, -1, 0, 0)
         [HideInInspector] _HoverValid ("Hover Valid", Float) = 1
@@ -55,6 +63,11 @@ Shader "Puzzle/GridOverlay"
                 half4 _InvalidColor;
                 half4 _RangeColor;
                 float _LineWidth;
+                float _GridRadius;
+                float _GridFade;
+                half4 _BorderColor;
+                float _BorderWidth;
+                float4 _GridFocus;
                 float4 _GridOrigin;
                 float4 _GridParams;
                 float4 _HoverRect;
@@ -104,6 +117,16 @@ Shader "Puzzle/GridOverlay"
                 float2 lines = 1.0 - smoothstep(_LineWidth * 0.5 - aa, _LineWidth * 0.5 + aa, distToLine);
                 float lineMask = max(lines.x, lines.y);
 
+                // Lines only around what's being placed, fading out toward the edge of the circle.
+                float focusDistance = distance(g, _GridFocus.xy);
+                float fade = 1.0 - smoothstep(_GridRadius - _GridFade, _GridRadius, focusDistance);
+                lineMask *= fade * step(0.5, _GridFocus.z);
+
+                // Map border: a thick band just inside the edge of the playable area, always drawn.
+                float edgeDistance = min(min(g.x, g.y), min(gridSize.x - g.x, gridSize.y - g.y));
+                float edgeAA = max(aa.x, aa.y);
+                float borderMask = 1.0 - smoothstep(_BorderWidth - edgeAA, _BorderWidth + edgeAA, edgeDistance);
+
                 // Cell fill priority: mouse cell > hovered rectangle > range circle > base color.
                 // The hovered rectangle turns to the invalid color when _HoverValid is 0.
                 float2 cell = floor(g);
@@ -123,7 +146,8 @@ Shader "Puzzle/GridOverlay"
                            : inRange ? _RangeColor
                            : _CellColor;
 
-                return lerp(fill, _LineColor, lineMask);
+                half4 color = lerp(fill, _LineColor, lineMask);
+                return lerp(color, _BorderColor, borderMask);
             }
             ENDHLSL
         }

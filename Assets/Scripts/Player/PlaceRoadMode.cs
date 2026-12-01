@@ -55,6 +55,7 @@ namespace Puzzle.Player
             if (!pointer.Cell.HasValue)
             {
                 _game.GridView.SetArea(null);
+                _game.GridView.SetGridFocus(null);
                 return;
             }
 
@@ -67,6 +68,7 @@ namespace Puzzle.Player
             InvalidReason = isRoad ? null : reason;
             PreviewEfficiency = efficiency;
             _game.GridView.SetArea(area, valid);
+            _game.GridView.SetGridFocus(area.center); // grid lines only around where the road goes
         }
 
         public void OnSelectPressed(in PointerInfo pointer)

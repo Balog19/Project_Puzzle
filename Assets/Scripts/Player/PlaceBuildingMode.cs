@@ -53,6 +53,7 @@ namespace Puzzle.Player
                 _ghost.SetActive(false);
                 _game.GridView.SetArea(null);
                 _game.GridView.SetRange(null);
+                _game.GridView.SetGridFocus(null);
                 InvalidReason = null;
                 PreviewEfficiency = 0f;
                 return;
@@ -65,6 +66,7 @@ namespace Puzzle.Player
             _ghost.SetActive(true);
             _ghost.transform.position = _game.Grid.AreaToWorldCenter(area);
             _game.GridView.SetArea(area, valid);
+            _game.GridView.SetGridFocus(area.center); // grid lines only around what's being placed
             _game.GridView.SetRange(Building.Harvests ? area : (RectInt?)null, Building.HarvestRadius); // work area
         }
 

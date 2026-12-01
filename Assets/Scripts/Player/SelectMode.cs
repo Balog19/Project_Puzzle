@@ -7,13 +7,11 @@ using UnityEngine;
 namespace Puzzle.Player
 {
     /// <summary>
-    /// The default mode.
-    /// - Shows the cursor cell.
-    /// - Click a building to select it (its cells stay highlighted).
-    /// - Press on empty ground and drag to select every building (not roads) in the rectangle; the rectangle stays
-    ///   highlighted while that selection is active.
+    /// The default mode. The map stays clean (Anno style): no grid lines, cursor or selection drawn on the ground.
+    /// - Click a building to select it.
+    /// - Press on empty ground and drag to select every building (not roads) in the rectangle.
     /// - A single selected Lumberjack (any harvester) shows its work-area circle.
-    /// - Cancel clears the selection and the highlight.
+    /// - Cancel clears the selection.
     /// </summary>
     public class SelectMode : IInteractionMode
     {
@@ -43,8 +41,10 @@ namespace Puzzle.Player
         {
             if (pointer.Cell.HasValue) _lastCell = pointer.Cell;
 
-            _game.GridView.SetCursor(pointer.Cell);
-            _game.GridView.SetArea(HighlightedArea());
+            // Nothing drawn on the ground in this mode except a harvester's work area.
+            _game.GridView.SetCursor(null);
+            _game.GridView.SetArea(null);
+            _game.GridView.SetGridFocus(null);
             ShowWorkArea();
         }
 
@@ -99,19 +99,6 @@ namespace Puzzle.Player
         }
 
         // ---------- Highlight ----------
-
-        /// <summary>The drag rectangle while dragging or while its selection is active; else a lone selected building's cells.</summary>
-        private RectInt? HighlightedArea()
-        {
-            if (_dragStart.HasValue)
-            {
-                // The drag's selection was cleared elsewhere (e.g. info boxes closed): drop the rectangle too.
-                if (!_dragging && _player.Selection.Count == 0) ClearDrag();
-                else return DragArea();
-            }
-
-            return _player.Selection.Count == 1 ? _player.Selection[0].Area : (RectInt?)null;
-        }
 
         /// <summary>A single selected building that harvests the land (Lumberjack) shows its work-area circle.</summary>
         private void ShowWorkArea()

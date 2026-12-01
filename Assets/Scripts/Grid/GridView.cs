@@ -6,7 +6,8 @@ namespace Puzzle.Grid
     /// Draws the grid in the world: a plane spawned by Game, using the Puzzle/GridOverlay shader.
     /// Also shows two highlights that interaction modes drive:
     /// the <b>cursor</b> cell (yellow), an <b>area</b> (drag selection or building footprint,
-    /// tinted red when invalid), and a <b>range</b> circle around a footprint (e.g. a Lumberjack's work area). The shader works in world space, so the plane only has to cover the grid.
+    /// tinted red when invalid), and a <b>range</b> circle around a footprint (e.g. a Lumberjack's work area).
+    /// Grid lines are only drawn around a <b>focus</b> point (what's being placed); the map's dark border is always drawn. The shader works in world space, so the plane only has to cover the grid.
     /// </summary>
     public class GridView
     {
@@ -20,6 +21,7 @@ namespace Puzzle.Grid
         private static readonly int HoverValidId = Shader.PropertyToID("_HoverValid");
         private static readonly int RangeRectId = Shader.PropertyToID("_RangeRect");
         private static readonly int RangeRadiusId = Shader.PropertyToID("_RangeRadius");
+        private static readonly int GridFocusId = Shader.PropertyToID("_GridFocus");
 
         // A rect no cell can be inside, for "no area highlighted".
         private static readonly Vector4 NoArea = new Vector4(-1f, -1f, -2f, -2f);
@@ -34,6 +36,7 @@ namespace Puzzle.Grid
         private bool _areaValid = true;
         private RectInt? _rangeFootprint;
         private float _rangeRadius;
+        private Vector2? _gridFocus;
 
         /// <summary>Spawns the overlay plane under <paramref name="parent"/>, sized to cover the grid.</summary>
         public static GridView Create(GridMap grid, Material material, float heightOffset, Transform parent)
@@ -92,13 +95,25 @@ namespace Puzzle.Grid
             Apply();
         }
 
-        /// <summary>Removes all highlights.</summary>
+        /// <summary>
+        /// Shows grid lines in a fading circle around a point in cell units (e.g. the centre of the footprint being
+        /// placed); null hides them. Radius and fade are on the grid material.
+        /// </summary>
+        public void SetGridFocus(Vector2? centreInCells)
+        {
+            if (centreInCells == _gridFocus) return;
+            _gridFocus = centreInCells;
+            Apply();
+        }
+
+        /// <summary>Removes all highlights and hides the grid lines.</summary>
         public void Clear()
         {
             _cursor = null;
             _area = null;
             _areaValid = true;
             _rangeFootprint = null;
+            _gridFocus = null;
             Apply();
         }
 
@@ -117,6 +132,8 @@ namespace Puzzle.Grid
             RectInt range = _rangeFootprint ?? default;
             _block.SetVector(RangeRectId, new Vector4(range.xMin, range.yMin, range.xMax, range.yMax));
             _block.SetFloat(RangeRadiusId, _rangeFootprint.HasValue ? _rangeRadius : -1f);
+            Vector2 focus = _gridFocus ?? Vector2.zero;
+            _block.SetVector(GridFocusId, new Vector4(focus.x, focus.y, _gridFocus.HasValue ? 1f : 0f, 0f));
             _renderer.SetPropertyBlock(_block);
         }
 

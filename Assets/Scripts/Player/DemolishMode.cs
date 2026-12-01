@@ -39,7 +39,7 @@ namespace Puzzle.Player
         public void Update(in PointerInfo pointer)
         {
             Hovered = BuildingAt(pointer);
-            _game.GridView.SetCursor(Hovered == null ? pointer.Cell : null);
+            _game.GridView.SetCursor(null);
             _game.GridView.SetArea(Hovered != null ? Hovered.Area : (RectInt?)null, valid: false);
         }
 

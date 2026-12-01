@@ -13,12 +13,17 @@ MonoBehaviour:
   m_Name: Rock
   m_EditorClassIdentifier: Assembly-CSharp::TileType
   displayName: Rock
-  color: {r: 0.3962264, g: 0.3962264, b: 0.3962264, a: 1}
+  color: {r: 0.11294054, g: 0.15240186, b: 0.16981131, a: 1}
   tags: 32
   buildable: 0
   fertility: 1
   resource: {fileID: 0}
   resourceAmount: 0
+  hasAbundance: 0
+  startingAbundance: 1
+  regrowthPerTick: 0.0001
+  abundanceLabel: Abundance
+  scaleModelsWithAbundance: 1
   decorations:
     prefabs: []
     spawnChance: 1

@@ -19,7 +19,8 @@ MonoBehaviour:
   gridOverlayHeight: 0.02
   terrain: {fileID: 11400000, guid: af7fdfbd5dfa46f4bfe729b474642a93, type: 2}
   terrainMaterial: {fileID: 2100000, guid: 5b10d0264cd5d495daf72274d836ad60, type: 2}
-  terrainColorVariation: 0.05
+  terrainColorVariation: 0
+  sceneryMargin: 60
   ticksPerSecond: 20
   maxTicksPerFrame: 10
   resources:

@@ -35,6 +35,9 @@ namespace Puzzle.Core
         [SerializeField] private Material terrainMaterial;
         [Tooltip("Random brightness change per cell so the land looks less flat.")]
         [SerializeField, Range(0f, 0.2f)] private float terrainColorVariation = 0.05f;
+        [Tooltip("Purely visual land this many tiles wide all around the map, so the void past the edge is never seen. " +
+                 "The camera's zoom-out is capped to stay inside it. 0 = none.")]
+        [SerializeField, Min(0)] private int sceneryMargin = 60;
 
         [Header("Time")]
         [Tooltip("Game ticks per second. Production, needs and growth all run on this clock.")]
@@ -81,6 +84,7 @@ namespace Puzzle.Core
         public TerrainSettings Terrain => terrain;
         public Material TerrainMaterial => terrainMaterial;
         public float TerrainColorVariation => terrainColorVariation;
+        public int SceneryMargin => sceneryMargin;
 
         public int TicksPerSecond => ticksPerSecond;
         public int MaxTicksPerFrame => maxTicksPerFrame;

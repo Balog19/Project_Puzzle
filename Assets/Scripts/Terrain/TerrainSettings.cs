@@ -66,6 +66,8 @@ namespace Puzzle.Terrain
         [Tooltip("seed for where trees/rocks go, so the same level always looks the same")]
         [SerializeField] private int decorationSeed = 777;
 
+        [NonSerialized] private int _lastSeed;
+
         public LevelData Level { get => level; set => level = value; }
         public TileType Fallback => fallback;
         public int DecorationSeed => decorationSeed;
@@ -74,8 +76,14 @@ namespace Puzzle.Terrain
             { Vector2Int.up, Vector2Int.down, Vector2Int.left, Vector2Int.right };
 
         // fills in both arrays and indexed y * width + x
-        public void Generate(int width, int height, TileType[] types, TileTag[] extraTags, bool ignoreLevel = false)
+        // noiseOffset shifts where the noise is sampled: the scenery around the map passes (-margin, -margin)
+        // so its land lines up with the playable map's (it also skips the painted level and level map)
+        public void Generate(int width, int height, TileType[] types, TileTag[] extraTags, bool ignoreLevel = false,
+            Vector2Int noiseOffset = default)
         {
+            bool scenery = noiseOffset != Vector2Int.zero;
+            if (scenery) ignoreLevel = true;
+
             if (fallback == null) Debug.LogError("TerrainSettings: assign a Fallback tile", this);
             if (!ignoreLevel && level != null)
             {
@@ -88,7 +96,9 @@ namespace Puzzle.Terrain
                 Debug.LogWarning($"TerrainSettings: level '{level.name}' is {level.Width}x{level.Height} but the grid is {width}x{height}. generating terrain instead", this);
             }
 
-            int usedSeed = randomizeSeed ? UnityEngine.Random.Range(int.MinValue, int.MaxValue) : seed;
+            // the scenery reuses the playable map's seed so the two line up, even with a randomized seed
+            int usedSeed = !randomizeSeed ? seed : scenery ? _lastSeed : UnityEngine.Random.Range(int.MinValue, int.MaxValue);
+            if (!scenery) _lastSeed = usedSeed;
             var rng = new System.Random(usedSeed);
             Vector2 heightOffset = RandomOffset(rng);
             Vector2 moistureOffset = RandomOffset(rng);
@@ -97,8 +107,9 @@ namespace Puzzle.Terrain
             for (int x = 0; x < width; x++)
             {
                 int i = y * width + x;
-                float h = Fractal(x, y, heightScale, heightOffset);
-                float m = Fractal(x, y, moistureScale, moistureOffset);
+                int nx = x + noiseOffset.x, ny = y + noiseOffset.y;
+                float h = Fractal(nx, ny, heightScale, heightOffset);
+                float m = Fractal(nx, ny, moistureScale, moistureOffset);
                 types[i] = Pick(h, m);
                 extraTags[i] = TileTag.None;
             }
@@ -114,13 +125,14 @@ namespace Puzzle.Terrain
                     {
                         int i = y * width + x;
                         if (!CanReplace(o, types[i])) continue;
-                        if (Mathf.PerlinNoise(x * o.noiseScale + offset.x, y * o.noiseScale + offset.y) >= o.threshold)
+                        float ox = x + noiseOffset.x, oy = y + noiseOffset.y;
+                        if (Mathf.PerlinNoise(ox * o.noiseScale + offset.x, oy * o.noiseScale + offset.y) >= o.threshold)
                             types[i] = o.tile;
                     }
                 }
             }
 
-            if (levelMap != null) ApplyLevelMap(width, height, types, extraTags);
+            if (levelMap != null && !scenery) ApplyLevelMap(width, height, types, extraTags);
 
             TagShores(width, height, types, extraTags);
         }

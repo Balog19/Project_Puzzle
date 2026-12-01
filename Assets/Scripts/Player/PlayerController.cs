@@ -90,6 +90,11 @@ namespace Puzzle.Player
 
             _game.Buildings.Removed += OnBuildingRemoved;
 
+            // Keep the camera over the playable map, and never zoomed out past the scenery's edge.
+            Vector3 origin = _game.Grid.Origin, size = _game.Grid.WorldSize;
+            var playable = new Rect(origin.x, origin.z, size.x, size.z);
+            _cameraController.SetBounds(playable, _game.Scenery != null ? _game.Scenery.Bounds : (Rect?)null, origin.y);
+
             if (hud == null) hud = FindAnyObjectByType<GameHUD>();
             if (hud != null) hud.Initialize(this, _game);
         }

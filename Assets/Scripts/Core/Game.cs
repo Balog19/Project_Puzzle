@@ -14,7 +14,7 @@ namespace Puzzle.Core
     /// system as a plain C# object and wires them together. Everything else reaches them through
     /// <see cref="Instance"/>, e.g. <c>Game.Instance.Resources.Get(wood)</c>.
     ///
-    /// Systems, in creation order: Grid, Tiles (terrain), TerrainView, GridView, Ticks, Resources (storage pool),
+    /// Systems, in creation order: Grid, Tiles (terrain), TerrainView, Scenery, GridView, Ticks, Resources (storage pool),
     /// Buildings, Roads, Supply, Population. The grid is centered on this object's position.
     /// </summary>
     [DefaultExecutionOrder(-1000)]
@@ -36,6 +36,8 @@ namespace Puzzle.Core
         public TileMap Tiles { get; private set; }
         /// <summary>The coloured terrain mesh under the grid lines (null without terrain settings).</summary>
         public TerrainView TerrainView { get; private set; }
+        /// <summary>Purely visual land around the map (null if GameConfig.SceneryMargin is 0 or there's no terrain).</summary>
+        public SceneryView Scenery { get; private set; }
         /// <summary>The grid overlay in the world, including cursor and selection highlights.</summary>
         public GridView GridView { get; private set; }
         /// <summary>The fixed game clock.</summary>
@@ -75,6 +77,9 @@ namespace Puzzle.Core
             Tiles = new TileMap(Grid, config.Terrain, CreateChild("Terrain Models"));
             if (config.Terrain != null)
                 TerrainView = TerrainView.Create(Tiles, config.TerrainMaterial, 0f, config.TerrainColorVariation, transform);
+            if (config.Terrain != null && config.SceneryMargin > 0)
+                Scenery = SceneryView.Create(Grid, config.Terrain, config.SceneryMargin, config.TerrainMaterial,
+                    config.TerrainColorVariation, transform);
             GridView = GridView.Create(Grid, config.GridMaterial, config.GridOverlayHeight, transform);
             Ticks = new TickSystem(config.TicksPerSecond, config.MaxTicksPerFrame);
             Ticks.Register(Tiles, TickPhase.Production); // nature regrows before buildings harvest

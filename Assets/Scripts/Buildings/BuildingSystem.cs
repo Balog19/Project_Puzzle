@@ -160,7 +160,7 @@ namespace Puzzle.Buildings
                     building.Harvester = new Harvester(_tiles, area, data.HarvestTag, data.HarvestRadius, data.HarvestPerTick);
 
                 building.Producer = new Producer(building.Inventory, data.ProductionPerTick, efficiency,
-                    building.Harvester != null ? building.Harvester.Harvest : (System.Func<float>)null);
+                building.Harvester != null ? building.Harvester.Harvest : (System.Func<float>)null, data.UsesFertility);
                 _ticks.Register(building.Producer, TickPhase.Production);
             }
 

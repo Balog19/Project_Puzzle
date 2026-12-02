@@ -79,8 +79,8 @@ namespace Puzzle.Population
             foreach (NeedState need in _needs)
             {
                 ResourceType resource = need.Type.Resource;
-                float amount = need.Type.AmountPerTick;
-
+                float amount = need.Type.AmountPerTick * GameModifiers.Consumption(resource);
+                
                 bool met = resource == null || amount <= 0f || Available(sources, resource) >= amount;
                 if (met) TakeFrom(sources, resource, amount);
 

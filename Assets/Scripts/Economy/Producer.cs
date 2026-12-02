@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Puzzle.Core;
+using UnityEngine;
 
 namespace Puzzle.Economy
 {
@@ -24,29 +25,35 @@ namespace Puzzle.Economy
 
         private readonly Inventory _target;
         private readonly Func<float> _takeInput;
+        private readonly bool _usesFertility;
 
         /// <param name="takeInput">
         /// Optional: called once per tick to gather this tick's input; returns the fraction found (0-1).
         /// </param>
         public Producer(Inventory target, IReadOnlyList<ResourceAmount> outputPerTick, float efficiency = 1f,
-            Func<float> takeInput = null)
+            Func<float> takeInput = null, bool usesFertility = false)
         {
             _target = target;
             OutputPerTick = outputPerTick;
             Efficiency = efficiency;
             _takeInput = takeInput;
             LastMultiplier = efficiency;
+            _usesFertility = usesFertility;
         }
 
         public void Tick()
         {
             float input = _takeInput != null ? _takeInput() : 1f;
-            LastMultiplier = Efficiency * input;
+            float efficiency = _usesFertility
+                ? Mathf.LerpUnclamped(1f, Efficiency, GameModifiers.FertilityInfluence())
+                : Efficiency;
+            LastMultiplier = efficiency * input;
             if (LastMultiplier <= 0f) return;
 
             foreach (ResourceAmount item in OutputPerTick)
             {
-                _target.Add(item.Type, item.Amount * LastMultiplier);
+                float multiplier = LastMultiplier * GameModifiers.Production(item.Type, _usesFertility);
+                if (multiplier > 0f) _target.Add(item.Type, item.Amount * multiplier);
             }
         }
     }

@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e572478a37a074804967ae34b892afbc, type: 3}
+  m_Name: Level1Rules
+  m_EditorClassIdentifier: Assembly-CSharp::Puzzle.Loop.LevelRules
+  surviveSeconds: 300
+  maxDeaths: 5
+  loseIfEveryoneDies: 1
+  deadlyNeeds: []
+  graceSeconds: 20
+  extraRandomSeconds: 10
+  homelessCanDie: 1
+  schedule:
+  - gameEvent: {fileID: 11400000, guid: fbbb1d34315474babbfd01c385f7421d, type: 2}
+    atSeconds: 20
+    times: 5
+    repeatEvery: 40
+  randomSeed: 1

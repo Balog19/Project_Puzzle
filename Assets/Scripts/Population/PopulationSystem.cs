@@ -146,6 +146,23 @@ namespace Puzzle.Population
             return person;
         }
 
+        //raised after a person is removed (died, left)
+        public event Action<Person> PersonRemoved;
+
+        //removes a person: frees their bed, then rehouses people without home
+        public bool RemovePerson(Person person)
+        {
+            if (person == null || !_people.Contains(person)) return false;
+
+            MoveOutQuietly(person);
+            _people.Remove(person);
+            PersonRemoved?.Invoke(person);
+
+            HouseHomeless();
+            Changed?.Invoke();
+            return true;
+        }
+
         // ---------- Housing ----------
 
         /// <summary>Moves a person into a house (out of their current one first). False if the house is full.</summary>

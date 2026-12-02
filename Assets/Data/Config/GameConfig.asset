@@ -45,7 +45,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 57fb4aa9355aab74c801087245d45fbd, type: 2}
   startingPopulation: 5
   growthIntervalTicks: 200
-  growthAmount: 1
+  growthAmount: 0
   needs:
   - {fileID: 11400000, guid: 3b5d9f0da14d4274ad3aa055d1bae1c6, type: 2}
   maxSupplyRoadDistance: 10

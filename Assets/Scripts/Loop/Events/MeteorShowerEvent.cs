@@ -16,6 +16,8 @@ namespace Puzzle.Loop
         [SerializeField, Min(0)] private int burnRadius = 2;
         [SerializeField] private bool preferForest = true;
         [SerializeField] private TileType burntTile;
+        [SerializeField] private bool spareWater = true;
+        [SerializeField] private bool destroyBuildingsInCrater = true;
         [SerializeField] private GameObject impactEffect;
         [SerializeField, Min(0f)] private float effectLifetime = 5f;
 
@@ -47,7 +49,7 @@ namespace Puzzle.Loop
 
                 Debug.Log($"Meteor hit cell {impact}");
 
-                Burn(game.Tiles, impact);
+                Burn(game, impact);
 
                 if (impactEffect != null)
                 {
@@ -58,34 +60,48 @@ namespace Puzzle.Loop
             }
             return null;
         }
-
+        private Vector2Int RandomCell(Game game, GameLoop loop)
+        {
+            int margin = Mathf.Clamp(burnRadius, 0, Mathf.Min(game.Grid.Width, game.Grid.Height) / 2 - 1);
+            return new Vector2Int(
+                loop.Random.Next(margin, game.Grid.Width - margin),
+                loop.Random.Next(margin, game.Grid.Height - margin));
+        }
         private Vector2Int PickLandingSpot(Game game, GameLoop loop)
         {
-            var random = new Vector2Int(loop.Random.Next(game.Grid.Width), loop.Random.Next(game.Grid.Height));
+            var random = RandomCell(game, loop);
             if (!preferForest || game.Tiles == null || !game.Tiles.IsReady) return random;
 
             for (int attempt = 0; attempt < 200; attempt++)
             {
-                var cell = new Vector2Int(loop.Random.Next(game.Grid.Width), loop.Random.Next(game.Grid.Height));
+                var cell = RandomCell(game, loop);
                 if ((game.Tiles.GetTags(cell) & TileTag.Forest) != 0) return cell;
             }
             return random;   // no forest found
         }
 
-        private void Burn(TileMap tiles, Vector2Int center)
+        private void Burn(Game game, Vector2Int center)
         {
+            TileMap tiles = game.Tiles;
             if (tiles == null || !tiles.IsReady) return;
 
             for (int dy = -burnRadius; dy <= burnRadius; dy++)
             for (int dx = -burnRadius; dx <= burnRadius; dx++)
             {
-                if (dx * dx + dy * dy > burnRadius * burnRadius) continue;
+                float edge = burnRadius + 0.5f;
+                if (dx * dx + dy * dy > edge * edge) continue;
 
                 var cell = new Vector2Int(center.x + dx, center.y + dy);
-                if ((tiles.GetTags(cell) & TileTag.Forest) == 0) continue;
+                TileTag tags = tiles.GetTags(cell);
 
+                if (spareWater && (tags & TileTag.Water) != 0) continue;
+                if (game.Buildings.TryGetAt(cell, out Building inCrater))
+                {
+                    if (!destroyBuildingsInCrater) continue;
+                    game.Buildings.Remove(inCrater);
+                }
                 if (burntTile != null) tiles.SetTile(cell, burntTile);
-                else tiles.SetResource(cell, 0f);
+                else if ((tags & TileTag.Forest) != 0) tiles.SetResource(cell, 0f);
             }
         }
     }

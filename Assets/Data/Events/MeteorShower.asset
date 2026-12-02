@@ -19,8 +19,10 @@ MonoBehaviour:
   meteors: 1
   buildingHitChance: 0.7
   canHitRoads: 0
-  burnRadius: 3
+  burnRadius: 4
   preferForest: 1
-  burntTile: {fileID: 0}
+  burntTile: {fileID: 11400000, guid: 0b170e42992b1479380c6e173657d68b, type: 2}
+  spareWater: 0
+  destroyBuildingsInCrater: 1
   impactEffect: {fileID: 0}
   effectLifetime: 5

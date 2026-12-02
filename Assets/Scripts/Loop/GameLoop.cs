@@ -27,6 +27,7 @@ namespace Puzzle.Loop
         [SerializeField] private LevelRules rules; // start as soon as play is pressed, off = show start screen first
         [SerializeField] private bool startOnPlay = true; // freeze game when won or lost
         [SerializeField] private bool freezeOnGameOver = true;
+        [SerializeField] private string mainMenuScene = "MainMenu";
 
         public event Action<GameState> StateChanged;
         public event Action<bool> PausedChanged;
@@ -124,6 +125,11 @@ namespace Puzzle.Loop
         {
             Time.timeScale = 1f;
             SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+        }
+        public void GoToMainMenu()
+        {
+            Time.timeScale = 1f;
+            SceneManager.LoadScene(mainMenuScene);
         }
 
         private void OnTicked()

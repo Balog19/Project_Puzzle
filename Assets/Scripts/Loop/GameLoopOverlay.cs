@@ -152,12 +152,14 @@ namespace Puzzle.Loop
                 case GameState.Won:
                     ShowModal("You survived!", $"{loop.EndReason}\n{loop.Survival.Deaths} died along the way.");
                     AddModalButton("Play again", loop.Restart);
+                    AddModalButton("Main Menu", loop.GoToMainMenu);
                     break;
 
                 case GameState.Lost:
                     ShowModal("The colony was lost",
                         $"{loop.EndReason}\nYou lasted {GameLoop.FormatTime(loop.ElapsedSeconds)}.");
                     AddModalButton("Try again", loop.Restart);
+                    AddModalButton("Main Menu", loop.GoToMainMenu);
                     break;
 
                 default:

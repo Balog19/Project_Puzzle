@@ -9,6 +9,7 @@ using Puzzle.Terrain;
 using Puzzle.Transport;
 using UnityEngine;
 using UnityEngine.UIElements;
+using Puzzle.Loop;
 
 namespace Puzzle.UI
 {
@@ -148,8 +149,8 @@ namespace Puzzle.UI
 
                 foreach (Person person in house.Residents)
                 {
-                    AddInfoRow(() => (person.ToString(), ResidentStatus(person), person.IsIncomeBlocked));
-                }
+                    AddInfoRow(() => (person.ToString(), ResidentStatus(person),
+                        person.IsIncomeBlocked || DeathCountdown(person) >= 0f));                }
             }
         }
 
@@ -189,14 +190,17 @@ namespace Puzzle.UI
         private string ResidentStatus(Person person)
         {
             var status = new List<string>();
-            foreach (NeedState need in person.Needs)
-            {
-                status.Add(need.StatusLabel);
-            }
+            float secondsLeft = DeathCountdown(person);
+            if (secondsLeft >= 0f) status.Add($"dies in {GameLoop.FormatTime(secondsLeft)}");
 
             string money = _game.Config.Money != null ? _game.Config.Money.DisplayName : "Money";
             status.Add($"{UIFormat.SignedRate(person.IncomePerTick(_game.Config))} {money} / tick");
             return string.Join(", ", status);
+        }
+        private static float DeathCountdown(Person person)
+        {
+            GameLoop loop = GameLoop.Instance;
+            return loop != null && loop.Survival != null ? loop.Survival.SecondsLeft(person) : -1f;
         }
 
         private void OnResidentsChanged(House house) => BuildSections();

@@ -23,18 +23,29 @@ namespace Puzzle.Terrain
     [Serializable]
     public class DecorationSettings
     {
+        [Tooltip("models to pick from at random")]
         public GameObject[] prefabs;
-        [Range(0f, 1f)] public float spawnChance = 1f;
-        [Min(0)] public int minCount = 1;
-        [Min(0)] public int maxCount = 3;
-        public Vector2 scaleRange = new Vector2(0.8f, 1.2f);
-        [Tooltip("clear border around cell")]
+        [Tooltip("damaged versions, most intact first (e.g. 75%, 50%, 25%). As the tile is used up each model steps down this list, " +
+                 "then disappears; the models on a tile don't all change at once. Empty = shrink the models instead")]
+        public GameObject[] damageStages;
+        [Tooltip("how many models every tile of this type gets")]
+        [Min(0)] public int count = 3;
+        [Tooltip("how far each model sits from the tile centre (fraction of cell size); they're spaced evenly around it")]
+        [Range(0f, 0.5f)] public float spread = 0.28f;
+        [Tooltip("random offset added to each model's position (fraction of cell size)")]
+        [Range(0f, 0.25f)] public float positionJitter = 0.05f;
+        [Tooltip("random multiplier on the prefab's scale (min, max)")]
+        public Vector2 scaleRange = new Vector2(0.9f, 1.1f);
+        [Tooltip("clear border around cell: models are kept inside it")]
         [Range(0f, 0.45f)] public float edgePadding = 0.1f;
-        [Tooltip("min distance between models (as fraction of cell size)")]
-        [Range(0f, 1f)] public float minSpacing = 0.25f;
+        [Tooltip("turn the whole layout by a random angle per tile so tiles don't all look the same")]
+        public bool randomLayoutRotation = true;
         public bool randomYRotation = true;
-        [Tooltip("makes the end of stuff liek forests thin out/fade out")]
-        public bool thinAtEdges = true;
+
+        [Tooltip("optional: each model gets one of these at random in place of 'Material To Replace' (e.g. different leaf colours)")]
+        public Material[] randomMaterials;
+        [Tooltip("the material the model normally uses for the part to recolour, e.g. the one in the model's Top slot")]
+        public Material materialToReplace;
     }
 
     // multiplies efficiency for each footprint cell with this tag
@@ -58,20 +69,14 @@ namespace Puzzle.Terrain
         [SerializeField] private bool buildable = true;
         [Tooltip("controls fertility of land (production for bildings that use 'Uses Fertility' (1 = normal)")]
         [SerializeField, Range(0f, 2f)] private float fertility = 1f;
-        [SerializeField] private ResourceType resource;
-        [SerializeField, Min(0)] private int resourceAmount;
 
-        [Header("Abundance")]
-        [Tooltip("this tile has a living amount (0-1) that buildings can use up and that regrows, e.g. trees on a forest")]
-        [SerializeField] private bool hasAbundance;
-        [Tooltip("how full a fresh tile starts (1 = fully grown)")]
-        [SerializeField, Range(0f, 1f)] private float startingAbundance = 1f;
-        [Tooltip("abundance regained per tick (0.0001 = empty to full in 10000 ticks / about 8 minutes)")]
-        [SerializeField, Min(0f)] private float regrowthPerTick = 0.0001f;
-        [Tooltip("what the abundance is called in the UI, e.g. Trees")]
-        [SerializeField] private string abundanceLabel = "Abundance";
-        [Tooltip("shrink the tile's models as abundance drops (hidden at 0) and grow them back")]
-        [SerializeField] private bool scaleModelsWithAbundance = true;
+        [Header("Resource")]
+        [Tooltip("what this tile holds that buildings can harvest, e.g. Wood on a forest. Empty = nothing")]
+        [SerializeField] private ResourceType resource;
+        [Tooltip("how much a full tile holds (what a fresh tile starts with), e.g. 10 Wood")]
+        [SerializeField, Min(0f)] private float resourceAmount;
+        [Tooltip("resource regained per tick, up to the full amount (20 ticks = 1 s; 0.0004 = 1 Wood every 125 s). 0 = never regrows")]
+        [SerializeField, Min(0f)] private float regrowthPerTick;
 
         [Header("Models")]
         [SerializeField] private DecorationSettings decorations = new DecorationSettings();
@@ -84,14 +89,12 @@ namespace Puzzle.Terrain
         public bool Buildable => buildable;
         public float Fertility => fertility;
         public ResourceType Resource => resource;
-        public int ResourceAmount => resourceAmount;
+        public float ResourceAmount => resource != null ? resourceAmount : 0f;
         public DecorationSettings Decorations => decorations;
         public TileType ClearedVersion => clearedVersion;
 
-        public bool HasAbundance => hasAbundance;
-        public float StartingAbundance => hasAbundance ? startingAbundance : 0f;
-        public float RegrowthPerTick => hasAbundance ? regrowthPerTick : 0f;
-        public string AbundanceLabel => abundanceLabel;
-        public bool ScaleModelsWithAbundance => scaleModelsWithAbundance;
+        /// <summary>True if this tile holds a harvestable resource (e.g. Wood).</summary>
+        public bool HasResource => resource != null && resourceAmount > 0f;
+        public float RegrowthPerTick => HasResource ? regrowthPerTick : 0f;
     }
 }

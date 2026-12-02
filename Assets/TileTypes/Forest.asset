@@ -17,22 +17,26 @@ MonoBehaviour:
   tags: 5
   buildable: 1
   fertility: 1
-  resource: {fileID: 0}
-  resourceAmount: 0
-  hasAbundance: 1
-  startingAbundance: 1
-  regrowthPerTick: 0.0001
-  abundanceLabel: Trees
-  scaleModelsWithAbundance: 1
+  resource: {fileID: 11400000, guid: 5589467ea08be774796d7cf53d3693a3, type: 2}
+  resourceAmount: 10
+  regrowthPerTick: 0.0004
   decorations:
     prefabs:
-    - {fileID: 2737371462357257608, guid: 777e72b21c36948798cffeb68f6915f5, type: 3}
-    spawnChance: 1
-    minCount: 2
-    maxCount: 4
-    scaleRange: {x: 0.1, y: 0.15}
-    edgePadding: 0.1
-    minSpacing: 0.25
+    - {fileID: 919132149155446097, guid: 4f5e6ea0f4f969c4eb366ff23cb154fd, type: 3}
+    damageStages:
+    - {fileID: 919132149155446097, guid: f66f01e79dfafc046ab9fb3704849601, type: 3}
+    - {fileID: 919132149155446097, guid: 89c818a8a4dcbcf42ac35bb2feb7b871, type: 3}
+    - {fileID: 919132149155446097, guid: 51a928856658ed742b52dedc46f5f4d2, type: 3}
+    count: 2
+    spread: 0.28
+    positionJitter: 0.1
+    scaleRange: {x: 2, y: 3}
+    edgePadding: 0.02
+    randomLayoutRotation: 1
     randomYRotation: 1
-    thinAtEdges: 1
+    randomMaterials:
+    - {fileID: 2100000, guid: 70ca1fdf8b69310469fe8c06ee5d92e7, type: 2}
+    - {fileID: 2100000, guid: 73dff83593431c040a6b1812df7a2417, type: 2}
+    - {fileID: 2100000, guid: 66f8f4ee60e2daf4095d72d4fcf42488, type: 2}
+    materialToReplace: {fileID: 2100000, guid: 70ca1fdf8b69310469fe8c06ee5d92e7, type: 2}
   clearedVersion: {fileID: 11400000, guid: 4cbf2a9a108fa4b1f97f6414e1dd04da, type: 2}

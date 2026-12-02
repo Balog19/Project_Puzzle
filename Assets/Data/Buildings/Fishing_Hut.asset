@@ -39,7 +39,8 @@ MonoBehaviour:
   usesFertility: 0
   harvestTag: 8
   harvestRadius: 3
-  harvestPerTick: 0.03
+  harvestAmount: 1
+  harvestIntervalTicks: 200
   isStorage: 0
   storageCollectPerTick: 1
   isRoad: 0

@@ -21,9 +21,7 @@ MonoBehaviour:
   cost:
   - type: {fileID: 11400000, guid: 5589467ea08be774796d7cf53d3693a3, type: 2}
     amount: 5
-  productionPerTick:
-  - type: {fileID: 11400000, guid: 5589467ea08be774796d7cf53d3693a3, type: 2}
-    amount: 0.03
+  productionPerTick: []
   upkeepPerTick:
   - type: {fileID: 11400000, guid: 00b401acf0f04dbea4369c68bc85b44a, type: 2}
     amount: 0.01
@@ -37,4 +35,13 @@ MonoBehaviour:
   usesFertility: 0
   harvestTag: 4
   harvestRadius: 3
-  harvestPerTick: 0.03
+  harvestAmount: 1
+  harvestIntervalTicks: 100
+  isStorage: 0
+  storageCollectPerTick: 1
+  isRoad: 0
+  roadPieces:
+    straight: {fileID: 0}
+    corner: {fileID: 0}
+    tJunction: {fileID: 0}
+    cross: {fileID: 0}

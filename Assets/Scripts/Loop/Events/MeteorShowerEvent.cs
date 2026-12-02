@@ -68,7 +68,7 @@ namespace Puzzle.Loop
                 if ((tiles.GetTags(cell) & TileTag.Forest) == 0) continue;
 
                 if (burntTile != null) tiles.SetTile(cell, burntTile);
-                else tiles.SetAbundance(cell, 0f);
+                else tiles.SetResource(cell, 0f);
             }
         }
     }

@@ -14,6 +14,7 @@ namespace Puzzle.Loop
         [SerializeField, Range(0f, 1f)] private float buildingHitChance = 0.7f;
         [SerializeField] private bool canHitRoads;
         [SerializeField, Min(0)] private int burnRadius = 2;
+        [SerializeField] private bool preferForest = true;
         [SerializeField] private TileType burntTile;
         [SerializeField] private GameObject impactEffect;
         [SerializeField, Min(0f)] private float effectLifetime = 5f;
@@ -38,10 +39,13 @@ namespace Puzzle.Loop
                     impact = target.Area.position + target.Area.size / 2;
                     game.Buildings.Remove(target);
                 }
+                
                 else
                 {
-                    impact = new Vector2Int(loop.Random.Next(game.Grid.Width), loop.Random.Next(game.Grid.Height));
+                    impact = PickLandingSpot(game, loop);
                 }
+
+                Debug.Log($"Meteor hit cell {impact}");
 
                 Burn(game.Tiles, impact);
 
@@ -53,6 +57,19 @@ namespace Puzzle.Loop
                 }
             }
             return null;
+        }
+
+        private Vector2Int PickLandingSpot(Game game, GameLoop loop)
+        {
+            var random = new Vector2Int(loop.Random.Next(game.Grid.Width), loop.Random.Next(game.Grid.Height));
+            if (!preferForest || game.Tiles == null || !game.Tiles.IsReady) return random;
+
+            for (int attempt = 0; attempt < 200; attempt++)
+            {
+                var cell = new Vector2Int(loop.Random.Next(game.Grid.Width), loop.Random.Next(game.Grid.Height));
+                if ((game.Tiles.GetTags(cell) & TileTag.Forest) != 0) return cell;
+            }
+            return random;   // no forest found
         }
 
         private void Burn(TileMap tiles, Vector2Int center)

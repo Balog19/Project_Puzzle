@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6250a286152ea4509bb1a1d996aff45e, type: 3}
+  m_Name: PotatoVote
+  m_EditorClassIdentifier: Assembly-CSharp::Puzzle.Loop.VoteEvent
+  title: Switch to potatoes?
+  description: Potatoes grow anywhere, but feed fewer people
+  announce: 1
+  warningSeconds: 0
+  options:
+  - label: Plant potatoes
+    description: 
+    effects:
+    - kind: 2
+      resource: {fileID: 0}
+      onlyFertilityBuildings: 0
+      multiplier: 0.3
+    - kind: 0
+      resource: {fileID: 0}
+      onlyFertilityBuildings: 1
+      multiplier: 0.8
+    duration: 0
+  - label: Keep wheat
+    description: 
+    effects: []
+    duration: 0
+  pauseWhileVoting: 1

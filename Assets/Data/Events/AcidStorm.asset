@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4699a9adc2c96408f948162a9e0a3419, type: 3}
+  m_Name: AcidStorm
+  m_EditorClassIdentifier: Assembly-CSharp::Puzzle.Loop.ModifierEvent
+  title: Acid Storm
+  description: Farms grow at half speed
+  announce: 1
+  warningSeconds: 10
+  effects:
+  - kind: 0
+    resource: {fileID: 0}
+    onlyFertilityBuildings: 1
+    multiplier: 0.5
+  duration: 60

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Puzzle.Buildings;
 using Puzzle.Core;
+using Puzzle.Economy;
 using Puzzle.Grid;
 using UnityEngine;
 
@@ -12,17 +13,17 @@ namespace Puzzle.Terrain
     // this sits next to the gridmap which controls empty/blocked/occupied
     // plain system created by Game (Game.Instance.Tiles) from GameConfig.Terrain; generates straight away
     //
-    // tiles also have state: Abundance (0-1), e.g. how many trees are left on a forest tile.
-    // buildings take it (Harvester), it regrows every tick at the tile type's rate, and the
-    // tile's models shrink/grow with it (hidden at 0). Cells under a building don't regrow.
+    // tiles can also hold a resource, e.g. 10 Wood on a forest tile (the tile type sets which resource and how much).
+    // buildings take it (Harvester), it regrows every tick at the tile type's rate up to the full amount, and the
+    // tile's models step down through damaged versions (or shrink) as it empties, gone at 0. Cells under a building don't regrow.
     public class TileMap : ITickable
     {
         //raised after the whole map is regenerate
         public event Action Generated;
         // raised when one cells tile or tags change (cleared forest, meteor crater, etc)
         public event Action<Vector2Int> TileChanged;
-        // raised when a cell's abundance changes (harvested or regrown)
-        public event Action<Vector2Int> AbundanceChanged;
+        // raised when the resource held on a cell changes (harvested or regrown)
+        public event Action<Vector2Int> ResourceChanged;
 
         private readonly GridMap _grid;
         private readonly TerrainSettings _settings;
@@ -31,12 +32,11 @@ namespace Puzzle.Terrain
 
         private TileType[] _types;
         private TileTag[] _extraTags;
-        private int[] _resources;
-        private float[] _abundance;
+        private float[] _resources;
         private List<TileDecoration>[] _decorations;
         private Transform _decorationRoot;
 
-        // cells below full abundance whose type regrows (only these are visited each tick)
+        // cells below their full resource whose type regrows (only these are visited each tick)
         private readonly HashSet<int> _growing = new HashSet<int>();
         private readonly List<int> _growingSnapshot = new List<int>();
 
@@ -68,8 +68,7 @@ namespace Puzzle.Terrain
             int count = _grid.Width * _grid.Height;
             _types = new TileType[count];
             _extraTags = new TileTag[count];
-            _resources = new int[count];
-            _abundance = new float[count];
+            _resources = new float[count];
             _decorations = new List<TileDecoration>[count];
             _growing.Clear();
 
@@ -77,8 +76,7 @@ namespace Puzzle.Terrain
 
             for (int i = 0; i < count; i++)
             {
-                _resources[i] = _types[i] != null ? _types[i].ResourceAmount : 0;
-                _abundance[i] = _types[i] != null ? _types[i].StartingAbundance : 0f;
+                _resources[i] = _types[i] != null ? _types[i].ResourceAmount : 0f;
             }
 
             for (int y = 0; y < _grid.Height; y++)
@@ -87,7 +85,7 @@ namespace Puzzle.Terrain
                 var cell = new Vector2Int(x, y);
                 int i = Index(cell);
                 _decorator.Decorate(this, cell, DecorationsAt(i), _decorationRoot);
-                ApplyModelScale(i);
+                ApplyModels(i);
                 UpdateGrowing(i);
             }
 
@@ -104,19 +102,6 @@ namespace Puzzle.Terrain
             return (_types[i] != null ? _types[i].Tags : TileTag.None) | _extraTags[i];
         }
 
-        public int GetResource(Vector2Int cell) =>
-            IsReady && _grid.InBounds(cell) ? _resources[Index(cell)] : 0;
-
-        //returns how much was taken when mines deplete land
-        public int TakeResource(Vector2Int cell, int amount)
-        {
-            if (!IsReady || !_grid.InBounds(cell) || amount <= 0) return 0;
-            int i = Index(cell);
-            int taken = Mathf.Min(amount, _resources[i]);
-            _resources[i] -= taken;
-            return taken;
-        }
-
         public void SetTile(Vector2Int cell, TileType type)
         {
             if (!IsReady || !_grid.InBounds(cell) || type == null) return;
@@ -124,15 +109,14 @@ namespace Puzzle.Terrain
             int i = Index(cell);
             _types[i] = type;
             _resources[i] = type.ResourceAmount;
-            _abundance[i] = type.StartingAbundance;
 
             ClearDecorations(cell);
             _decorator.Decorate(this, cell, DecorationsAt(i), _decorationRoot);
-            ApplyModelScale(i);
+            ApplyModels(i);
             UpdateGrowing(i);
 
             TileChanged?.Invoke(cell);
-            AbundanceChanged?.Invoke(cell);
+            ResourceChanged?.Invoke(cell);
         }
 
         public void AddTags(Vector2Int cell, TileTag tags)
@@ -152,37 +136,47 @@ namespace Puzzle.Terrain
             list.Clear();
         }
 
-        // ---------- Abundance ----------
+        // ---------- Resources (e.g. wood on a forest tile) ----------
 
-        /// <summary>How much is left on a tile, 0-1 (e.g. trees on a forest). 0 for tiles without abundance.</summary>
-        public float GetAbundance(Vector2Int cell) =>
-            IsReady && _grid.InBounds(cell) ? _abundance[Index(cell)] : 0f;
+        /// <summary>Which resource this tile holds (e.g. Wood), or null.</summary>
+        public ResourceType GetResourceType(Vector2Int cell) => GetTile(cell)?.Resource;
 
-        /// <summary>Sets a tile's abundance (clamped 0-1), rescales its models, and starts regrowth if needed.</summary>
-        public void SetAbundance(Vector2Int cell, float value)
+        /// <summary>How much of its resource the tile holds right now (e.g. 7 of 10 Wood).</summary>
+        public float GetResource(Vector2Int cell) =>
+            IsReady && _grid.InBounds(cell) ? _resources[Index(cell)] : 0f;
+
+        /// <summary>The most this tile can hold (what a fresh tile starts with). 0 = no resource.</summary>
+        public float GetResourceMax(Vector2Int cell)
+        {
+            TileType type = GetTile(cell);
+            return type != null && type.HasResource ? type.ResourceAmount : 0f;
+        }
+
+        /// <summary>Sets how much a tile holds (clamped to 0..full), updates its models and starts regrowth if needed.</summary>
+        public void SetResource(Vector2Int cell, float value)
         {
             if (!IsReady || !_grid.InBounds(cell)) return;
 
             int i = Index(cell);
             TileType type = _types[i];
-            if (type == null || !type.HasAbundance) return;
+            if (type == null || !type.HasResource) return;
 
-            value = Mathf.Clamp01(value);
-            if (Mathf.Approximately(value, _abundance[i])) return;
+            value = Mathf.Clamp(value, 0f, type.ResourceAmount);
+            if (Mathf.Approximately(value, _resources[i])) return;
 
-            _abundance[i] = value;
-            ApplyModelScale(i);
+            _resources[i] = value;
+            ApplyModels(i);
             UpdateGrowing(i);
-            AbundanceChanged?.Invoke(cell);
+            ResourceChanged?.Invoke(cell);
         }
 
-        /// <summary>Takes up to <paramref name="amount"/> abundance from a tile and returns how much was taken.</summary>
-        public float TakeAbundance(Vector2Int cell, float amount)
+        /// <summary>Takes up to <paramref name="amount"/> from a tile and returns how much was taken.</summary>
+        public float TakeResource(Vector2Int cell, float amount)
         {
             if (amount <= 0f) return 0f;
-            float current = GetAbundance(cell);
+            float current = GetResource(cell);
             float taken = Mathf.Min(amount, current);
-            if (taken > 0f) SetAbundance(cell, current - taken);
+            if (taken > 0f) SetResource(cell, current - taken);
             return taken;
         }
 
@@ -199,31 +193,24 @@ namespace Puzzle.Terrain
                 var cell = new Vector2Int(i % _grid.Width, i / _grid.Width);
                 if (_grid.GetState(cell) == CellState.Occupied) continue;
 
-                SetAbundance(cell, _abundance[i] + _types[i].RegrowthPerTick);
+                SetResource(cell, _resources[i] + _types[i].RegrowthPerTick);
             }
         }
 
         private void UpdateGrowing(int i)
         {
             TileType type = _types[i];
-            if (type != null && type.RegrowthPerTick > 0f && _abundance[i] < 1f) _growing.Add(i);
+            if (type != null && type.RegrowthPerTick > 0f && _resources[i] < type.ResourceAmount) _growing.Add(i);
             else _growing.Remove(i);
         }
 
-        // models shrink with abundance and are hidden at 0
-        private void ApplyModelScale(int i)
+        // models step down through their damage stages (or shrink) as the tile empties; see TileDecorator.ApplyFullness
+        private void ApplyModels(int i)
         {
             TileType type = _types[i];
-            List<TileDecoration> list = _decorations[i];
-            if (type == null || list == null || !type.HasAbundance || !type.ScaleModelsWithAbundance) return;
-
-            float a = _abundance[i];
-            foreach (TileDecoration decoration in list)
-            {
-                if (decoration.Model == null) continue;
-                decoration.Model.SetActive(a > 0.001f);
-                decoration.Model.transform.localScale = decoration.BaseScale * a;
-            }
+            if (type == null || !type.HasResource) return;
+            var cell = new Vector2Int(i % _grid.Width, i / _grid.Width);
+            _decorator?.ApplyFullness(type, cell, _decorations[i], _resources[i] / type.ResourceAmount);
         }
 
         // ---------- Placement rules ----------
@@ -304,11 +291,11 @@ namespace Puzzle.Terrain
                     SetTile(cell, tile.ClearedVersion);
                 if (building.ClearDecorations)
                     ClearDecorations(cell);
-                SetAbundance(cell, 0f);
+                SetResource(cell, 0f);
             }
         }
 
-        // after a building is demolished: re-spawn the tile models it cleared, starting at abundance 0
+        // after a building is demolished: re-spawn the tile models it cleared, starting empty (0 resource)
         // so they regrow visibly (regrowth resumes now that the cells are empty again)
         public void RestoreLand(RectInt area)
         {
@@ -320,7 +307,7 @@ namespace Puzzle.Terrain
                 int i = Index(cell);
                 if (DecorationsAt(i).Count == 0)
                     _decorator.Decorate(this, cell, DecorationsAt(i), _decorationRoot);
-                ApplyModelScale(i);
+                ApplyModels(i);
                 UpdateGrowing(i);
             }
         }

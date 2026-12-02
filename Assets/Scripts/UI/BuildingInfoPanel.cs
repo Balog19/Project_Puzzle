@@ -94,7 +94,7 @@ namespace Puzzle.UI
             {
                 Producer producer = Building.Producer;
                 string land = $"{(producer.Efficiency * 100f):0}% speed";
-                // Real output on the last tick (land efficiency x what a harvester found).
+                // Real output on the last tick (land efficiency and rule changes).
                 AddInfoRow(() => ("Produces", UIFormat.RatesPerTick(producer.OutputPerTick, "+", producer.LastMultiplier), producer.LastMultiplier <= 0f));
                 AddInfoRow(() => ("Land", land, producer.Efficiency < 1f));
             }
@@ -102,10 +102,20 @@ namespace Puzzle.UI
             if (Building.Harvester != null)
             {
                 Harvester harvester = Building.Harvester;
-                string what = Building.Data.HarvestTag.ToString();
-                AddInfoRow(() => ("Harvesting",
-                    $"{what} in {harvester.MatchingCells()} tiles · {harvester.LastFraction * 100f:0}%",
-                    harvester.LastFraction < 0.5f));
+                string load = UIFormat.Whole(harvester.Amount);
+                string seconds = $"{harvester.IntervalTicks / (harvester.Efficiency * _game.Ticks.TicksPerSecond):0.#}s";
+                AddProgressRow(() => harvester.IsWaiting
+                        ? $"Waiting for {ResourceName(harvester)} to regrow"
+                        : $"Cutting {load} {ResourceName(harvester)} (every {seconds})",
+                    () => harvester.Progress);
+                AddInfoRow(() => ($"{ResourceName(harvester)} in range",
+                    $"{UIFormat.Whole(harvester.TotalInRange())} in {harvester.MatchingCells()} tiles",
+                    harvester.IsWaiting));
+                if (Building.Producer == null)
+                {
+                    string land = $"{(harvester.Efficiency * 100f):0}% speed";
+                    AddInfoRow(() => ("Land", land, harvester.Efficiency < 1f));
+                }
             }
 
             if (Building.Inventory != null)
@@ -160,6 +170,9 @@ namespace Puzzle.UI
                 AddInfoRow(() => ($"{label} {name}", distance, false));
             }
         }
+
+        private static string ResourceName(Harvester harvester) =>
+            harvester.Resource != null ? harvester.Resource.DisplayName : harvester.Tag.ToString();
 
         /// <summary>"23 Wheat, 4 Wood", or "empty".</summary>
         private static string StockText(Inventory inventory)

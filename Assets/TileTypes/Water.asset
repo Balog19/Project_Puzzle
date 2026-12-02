@@ -19,19 +19,14 @@ MonoBehaviour:
   fertility: 1
   resource: {fileID: 0}
   resourceAmount: 0
-  hasAbundance: 0
-  startingAbundance: 1
-  regrowthPerTick: 0.0001
-  abundanceLabel: Abundance
-  scaleModelsWithAbundance: 1
+  regrowthPerTick: 0
   decorations:
     prefabs: []
-    spawnChance: 1
-    minCount: 1
-    maxCount: 3
-    scaleRange: {x: 0.8, y: 1.2}
+    count: 3
+    spread: 0.28
+    positionJitter: 0.05
+    scaleRange: {x: 0.9, y: 1.1}
     edgePadding: 0.1
-    minSpacing: 0.25
+    randomLayoutRotation: 1
     randomYRotation: 1
-    thinAtEdges: 1
   clearedVersion: {fileID: 0}

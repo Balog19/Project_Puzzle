@@ -152,16 +152,20 @@ namespace Puzzle.Buildings
                 _byCell[cell] = building;
             }
 
+            if (data.Produces || data.Harvests) building.Inventory = new Inventory();
+
             if (data.Produces)
             {
-                building.Inventory = new Inventory();
-                // Harvesters (e.g. Lumberjack) only produce as much as they can take from the land around them.
-                if (data.Harvests && _tiles != null && _tiles.IsReady)
-                    building.Harvester = new Harvester(_tiles, area, data.HarvestTag, data.HarvestRadius, data.HarvestPerTick);
-
-                building.Producer = new Producer(building.Inventory, data.ProductionPerTick, efficiency,
-                building.Harvester != null ? building.Harvester.Harvest : (System.Func<float>)null, data.UsesFertility);
+                building.Producer = new Producer(building.Inventory, data.ProductionPerTick, efficiency, data.UsesFertility);
                 _ticks.Register(building.Producer, TickPhase.Production);
+            }
+
+            // Harvesters (e.g. Lumberjack) cut loads from the land around them into their own stock.
+            if (data.Harvests && _tiles != null && _tiles.IsReady)
+            {
+                building.Harvester = new Harvester(_tiles, building.Inventory, area, data.HarvestTag, data.HarvestRadius,
+                    data.HarvestAmount, data.HarvestIntervalTicks, efficiency);
+                _ticks.Register(building.Harvester, TickPhase.Production);
             }
 
             if (data.HasUpkeep)
@@ -200,6 +204,7 @@ namespace Puzzle.Buildings
             Removed?.Invoke(building);
 
             if (building.Producer != null) _ticks.Unregister(building.Producer);
+            if (building.Harvester != null) _ticks.Unregister(building.Harvester);
             if (building.Upkeep != null) _ticks.Unregister(building.Upkeep);
             if (building.Inventory != null) building.Inventory.Clear();
 

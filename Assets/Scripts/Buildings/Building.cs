@@ -25,7 +25,7 @@ namespace Puzzle.Buildings
         /// <summary>Its production, or null if it doesn't produce.</summary>
         public Producer Producer { get; internal set; }
 
-        /// <summary>What it harvests from the land around it (e.g. trees), or null. Feeds its Producer.</summary>
+        /// <summary>What it harvests from the land around it (e.g. wood from forest tiles) into its Inventory, or null.</summary>
         public Harvester Harvester { get; internal set; }
 
         /// <summary>Goods this building holds (what it produced), or null if it holds nothing.</summary>

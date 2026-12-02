@@ -121,7 +121,7 @@ namespace Puzzle.UI
 
             if (!string.IsNullOrEmpty(placement.InvalidReason))
                 _sb.Append("\n<color=#FF6B5B>").Append(placement.InvalidReason).Append("</color>");
-            else if (b.Produces)
+            else if (b.Produces || b.Harvests)
                 _sb.Append("\nSpeed here: ").Append((placement.PreviewEfficiency * 100f).ToString("0")).Append('%');
 
             if (b.Harvests) DescribeHarvestRange(b, BuildingSystem.FootprintAt(b, cell));
@@ -144,7 +144,7 @@ namespace Puzzle.UI
             }
         }
 
-        // "Trees in range: 12 tiles (80% left)" for a harvester about to be placed here
+        // "Wood in range: 120 in 12 tiles" for a harvester about to be placed here
         private void DescribeHarvestRange(BuildingData b, RectInt footprint)
         {
             TileMap tiles = _game.Tiles;
@@ -155,12 +155,13 @@ namespace Puzzle.UI
             {
                 if ((tiles.GetTags(c) & b.HarvestTag) == 0) continue;
                 count++;
-                total += tiles.GetAbundance(c);
-                if (label == null && tiles.GetTile(c) != null) label = tiles.GetTile(c).AbundanceLabel;
+                total += tiles.GetResource(c);
+                if (label == null && tiles.GetResourceType(c) != null) label = tiles.GetResourceType(c).DisplayName;
             }
 
-            _sb.Append('\n').Append(label ?? b.HarvestTag.ToString()).Append(" in range: ").Append(count).Append(" tiles");
-            if (count > 0) _sb.Append(" (").Append((total / count * 100f).ToString("0")).Append("% left)");
+            _sb.Append('\n').Append(label ?? b.HarvestTag.ToString()).Append(" in range: ");
+            if (label != null) _sb.Append(UIFormat.Whole(total)).Append(" in ");
+            _sb.Append(count).Append(count == 1 ? " tile" : " tiles");
         }
 
         private void DescribeTile(Vector2Int cell)
@@ -173,13 +174,12 @@ namespace Puzzle.UI
                 _sb.Append("<b>").Append(t.DisplayName).Append("</b>");
                 if (t.Buildable)
                     _sb.Append("\nFertility ").Append((t.Fertility * 100f).ToString("0")).Append('%');
-                if (t.Resource != null && t.ResourceAmount > 0)
-                    _sb.Append('\n').Append(t.Resource.DisplayName).Append(": ").Append(tiles.GetResource(cell));
-                if (t.HasAbundance)
+                if (t.HasResource)
                 {
-                    float a = tiles.GetAbundance(cell);
-                    _sb.Append('\n').Append(t.AbundanceLabel).Append(": ").Append((a * 100f).ToString("0")).Append('%');
-                    if (a < 0.995f && t.RegrowthPerTick > 0f) _sb.Append(" (regrowing)");
+                    float amount = tiles.GetResource(cell);
+                    _sb.Append('\n').Append(t.Resource.DisplayName).Append(": ").Append(UIFormat.Whole(amount))
+                       .Append(" / ").Append(UIFormat.Whole(t.ResourceAmount));
+                    if (amount < t.ResourceAmount - 0.001f && t.RegrowthPerTick > 0f) _sb.Append(" (regrowing)");
                 }
                 TileTag shown = tiles.GetTags(cell) & ~TileTag.Ground;
                 if (shown != TileTag.None)
@@ -190,7 +190,7 @@ namespace Puzzle.UI
             {
                 if (_sb.Length > 0) _sb.Append('\n');
                 _sb.Append(building.DisplayName);
-                if (building.Producer != null)
+                if (building.Producer != null || building.Harvester != null)
                     _sb.Append(" · ").Append((building.Efficiency * 100f).ToString("0")).Append("% speed");
             }
         }

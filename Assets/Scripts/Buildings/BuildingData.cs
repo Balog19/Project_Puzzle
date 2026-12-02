@@ -79,13 +79,15 @@ namespace Puzzle.Buildings
         [SerializeField] private bool usesFertility;
 
         [Header("Harvest")]
-        [Tooltip("Takes abundance from nearby tiles with this tag (Forest for a lumberjack). None = produces from nothing.")]
+        [Tooltip("Cuts the resource held on nearby tiles with this tag (Forest for a lumberjack) into its own stock. None = doesn't harvest.")]
         [SerializeField] private TileTag harvestTag = TileTag.None;
         [Tooltip("Tiles whose centre is within this many cells of the building are harvested.")]
         [SerializeField, Min(0f)] private float harvestRadius = 3f;
-        [Tooltip("Total abundance taken per tick, from the nearest tile in range first, then outwards. " +
-                 "Production Per Tick is the output when all of it is found; less found = less output.")]
-        [SerializeField, Min(0f)] private float harvestPerTick = 0.03f;
+        [Tooltip("How much it takes from one tile in one go (e.g. 1 Wood). Only tiles holding at least this much are cut; " +
+                 "it always picks the tile in range that holds the most.")]
+        [SerializeField, Min(0f)] private float harvestAmount = 1f;
+        [Tooltip("Ticks between loads at 100% land speed (20 ticks = 1 second, so 200 = one load every 10 seconds).")]
+        [SerializeField, Min(1)] private int harvestIntervalTicks = 200;
 
         [Header("Storage")]
         [Tooltip("This is a storage: it collects goods from producers within road range into the shared storage pool, " +
@@ -128,8 +130,9 @@ namespace Puzzle.Buildings
 
         public TileTag HarvestTag => harvestTag;
         public float HarvestRadius => harvestRadius;
-        public float HarvestPerTick => harvestPerTick;
-        public bool Harvests => harvestTag != TileTag.None && harvestPerTick > 0f;
+        public float HarvestAmount => harvestAmount;
+        public int HarvestIntervalTicks => harvestIntervalTicks;
+        public bool Harvests => harvestTag != TileTag.None && harvestAmount > 0f;
         public float StorageCollectPerTick => storageCollectPerTick;
     }
 }

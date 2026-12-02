@@ -38,6 +38,14 @@ namespace Puzzle.Loop
 
         public void Tick()
         {
+            if (_loop.ElapsedSeconds < _rules.StartingGraceSeconds)
+            {
+                AtRisk = 0;
+                SecondsUntilNextDeath = -1f;
+                _unmetTicks.Clear();
+                _deadline.Clear();
+                return;
+            }
             int ticksPerSecond = Core.Game.Instance.Ticks.TicksPerSecond;
             int soonest = int.MaxValue;
             AtRisk = 0;

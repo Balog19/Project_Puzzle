@@ -28,6 +28,7 @@ namespace Puzzle.Loop
         [SerializeField] private bool loseIfEveryoneDies = true;
 
         [Header("Dying")]
+        [SerializeField, Min(0f)] private float startingGraceSeconds = 60f;
         [SerializeField] private List<NeedType> deadlyNeeds = new List<NeedType>();
         [SerializeField, Min(0f)] private float graceSeconds = 20f;
         [SerializeField, Min(0f)] private float extraRandomSeconds = 10f;
@@ -46,5 +47,6 @@ namespace Puzzle.Loop
         public bool HomelessCanDie => homelessCanDie;
         public IReadOnlyList<ScheduledEvent> Schedule => schedule;
         public int RandomSeed => randomSeed;
+        public float StartingGraceSeconds => startingGraceSeconds;
     }
 }

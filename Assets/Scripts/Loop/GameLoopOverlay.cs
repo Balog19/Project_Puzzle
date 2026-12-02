@@ -164,6 +164,10 @@ namespace Puzzle.Loop
             _sb.Clear();
 
             _sb.Append("Survive  <b>").Append(GameLoop.FormatTime(loop.SecondsRemaining)).Append("</b>\n");
+            float settling = loop.Rules.StartingGraceSeconds - loop.ElapsedSeconds;
+            if (settling > 0f)
+                _sb.Append("<color=#7CD67C>Settling in, no starving for ")
+                   .Append(GameLoop.FormatTime(settling)).Append("</color>\n");
             _sb.Append("Deaths  ").Append(survival.Deaths).Append(" / ").Append(loop.Rules.MaxDeaths).Append('\n');
             _sb.Append("People  ").Append(population.Total);
             if (population.Homeless > 0) _sb.Append("  (").Append(population.Homeless).Append(" homeless)");

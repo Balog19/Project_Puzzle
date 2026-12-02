@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
+using Puzzle.Menu;
 
 namespace Puzzle.Loop
 {
@@ -21,6 +22,8 @@ namespace Puzzle.Loop
         private VisualElement _menu;
         private Button _pauseButton;
         private bool _open;
+        private VisualElement _mainPage;
+        private VisualElement _settingsPage;
 
         public bool IsOpen => _open;
 
@@ -61,8 +64,15 @@ namespace Puzzle.Loop
             if (!_open) return;
             _open = false;
             _menu.style.display = DisplayStyle.None;
+            ShowSettings(false);
             if (loop != null && loop.IsPlaying && (loop.Events == null || loop.Events.CurrentVote == null))
                 loop.SetPaused(false);
+        }
+
+        private void ShowSettings(bool show)
+        {
+            _mainPage.style.display = show ? DisplayStyle.None : DisplayStyle.Flex;
+            _settingsPage.style.display = show ? DisplayStyle.Flex : DisplayStyle.None;
         }
 
         private void Quit()
@@ -104,17 +114,26 @@ namespace Puzzle.Loop
             box.style.alignItems = Align.Center;
             Round(box, 10);
 
+            _mainPage = new VisualElement();
+            _mainPage.style.alignItems = Align.Center;
+
             var title = new Label("Paused") { pickingMode = PickingMode.Ignore };
             title.style.fontSize = 34;
             title.style.color = Color.white;
             title.style.unityFontStyleAndWeight = FontStyle.Bold;
             title.style.marginBottom = 12;
-            box.Add(title);
+            _mainPage.Add(title);
 
-            box.Add(MenuButton("Resume", Close));
-            box.Add(MenuButton("Restart", () => loop.Restart()));
-            box.Add(MenuButton("Main Menu", () => loop.GoToMainMenu()));
-            box.Add(MenuButton("Quit", Quit));
+            _mainPage.Add(MenuButton("Resume", Close));
+            _mainPage.Add(MenuButton("Settings", () => ShowSettings(true)));
+            _mainPage.Add(MenuButton("Restart", () => loop.Restart()));
+            _mainPage.Add(MenuButton("Main Menu", () => loop.GoToMainMenu()));
+            _mainPage.Add(MenuButton("Quit", Quit));
+            box.Add(_mainPage);
+
+            _settingsPage = SettingsPanel.Create(() => ShowSettings(false), MenuButton);
+            _settingsPage.style.display = DisplayStyle.None;
+            box.Add(_settingsPage);
 
             _menu.Add(box);
             root.Add(_menu);

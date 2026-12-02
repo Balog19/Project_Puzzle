@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using Puzzle.Core;
 
 namespace Puzzle.Player
 {
@@ -132,8 +133,7 @@ namespace Puzzle.Player
         private void Zoom(float scroll, float deltaTime)
         {
             float max = MaxZoom;
-            if (scroll != 0f) _targetZoom -= Mathf.Sign(scroll) * _settings.zoomStep;
-            _targetZoom = Mathf.Clamp(_targetZoom, _settings.minZoom, max);
+            if (scroll != 0f) _targetZoom -= Mathf.Sign(scroll) * _settings.zoomStep * GameSettings.ZoomSensitivity;            _targetZoom = Mathf.Clamp(_targetZoom, _settings.minZoom, max);
 
             float next = _settings.zoomSmoothing <= 0f
                 ? _targetZoom

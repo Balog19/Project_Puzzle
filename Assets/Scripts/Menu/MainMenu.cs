@@ -34,6 +34,7 @@ namespace Puzzle.Menu
 
         private VisualElement _mainPage;
         private VisualElement _howToPage;
+        private VisualElement _settingsPage;
 
         private void OnEnable()
         {
@@ -58,6 +59,12 @@ namespace Puzzle.Menu
             _howToPage.style.display = show ? DisplayStyle.Flex : DisplayStyle.None;
         }
 
+        private void ShowSettings(bool show)
+        {
+            _mainPage.style.display = show ? DisplayStyle.None : DisplayStyle.Flex;
+            _settingsPage.style.display = show ? DisplayStyle.Flex : DisplayStyle.None;
+        }
+
         private void Build()
         {
             VisualElement root = GetComponent<UIDocument>().rootVisualElement;
@@ -80,6 +87,7 @@ namespace Puzzle.Menu
             _mainPage.Add(subtitleLabel);
             _mainPage.Add(MenuButton("Play", Play));
             _mainPage.Add(MenuButton("How to Play", () => ShowHowTo(true)));
+            _mainPage.Add(MenuButton("Settings", () => ShowSettings(true)));
             _mainPage.Add(MenuButton("Quit", Quit));
             screen.Add(_mainPage);
 
@@ -99,6 +107,11 @@ namespace Puzzle.Menu
             _howToPage.Add(body);
             _howToPage.Add(MenuButton("Back", () => ShowHowTo(false)));
             screen.Add(_howToPage);
+        
+            _settingsPage = Page();
+            _settingsPage.style.display = DisplayStyle.None;
+            _settingsPage.Add(SettingsPanel.Create(() => ShowSettings(false), MenuButton));
+            screen.Add(_settingsPage);
         }
 
         private void AddStars(VisualElement parent)

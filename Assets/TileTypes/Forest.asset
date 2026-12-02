@@ -18,8 +18,8 @@ MonoBehaviour:
   buildable: 1
   fertility: 1
   resource: {fileID: 11400000, guid: 5589467ea08be774796d7cf53d3693a3, type: 2}
-  resourceAmount: 10
-  regrowthPerTick: 0.0004
+  resourceAmount: 8
+  regrowthPerTick: 0
   decorations:
     prefabs:
     - {fileID: 919132149155446097, guid: 4f5e6ea0f4f969c4eb366ff23cb154fd, type: 3}
@@ -34,6 +34,7 @@ MonoBehaviour:
     edgePadding: 0.02
     randomLayoutRotation: 1
     randomYRotation: 1
+    yRotationStep: 90
     randomMaterials:
     - {fileID: 2100000, guid: 70ca1fdf8b69310469fe8c06ee5d92e7, type: 2}
     - {fileID: 2100000, guid: 73dff83593431c040a6b1812df7a2417, type: 2}

@@ -37,6 +37,12 @@ namespace Puzzle.Buildings
         /// <summary>Its storage collecting, or null if it isn't a storage. Set by SupplySystem.</summary>
         public StorageCollector Storage { get; internal set; }
 
+        /// <summary>Its farm (the fields it works), or null if it isn't a Farmhouse. Set by FarmSystem.</summary>
+        public Farm Farm { get; internal set; }
+
+        /// <summary>For a field (Farmland): the Farmhouse working it, or null if it isn't connected to one. Set by FarmSystem.</summary>
+        public Building WorkedBy { get; internal set; }
+
         /// <summary>Its housing, or null if nobody lives here. Set by PopulationSystem.</summary>
         public House House { get; internal set; }
 

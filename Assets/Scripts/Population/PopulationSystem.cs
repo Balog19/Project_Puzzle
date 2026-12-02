@@ -128,6 +128,21 @@ namespace Puzzle.Population
             HouseHomeless();
         }
 
+        /// <summary>
+        /// How much of one resource everyone needs per tick (e.g. Wheat to eat), with rule changes like rationing.
+        /// Counts every person, fed or not, so it shows the real demand.
+        /// </summary>
+        public float DemandPerTick(ResourceType type)
+        {
+            if (type == null) return 0f;
+            float perPerson = 0f;
+            foreach (NeedType need in _config.Needs)
+            {
+                if (need != null && need.Resource == type) perPerson += need.AmountPerTick;
+            }
+            return perPerson * _people.Count * GameModifiers.Consumption(type);
+        }
+
         // ---------- People ----------
 
         /// <summary>Adds a new homeless person with every configured need.</summary>

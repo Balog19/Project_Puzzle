@@ -1,0 +1,43 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5d32a83ae7ce9d0478fc31f11219774c, type: 3}
+  m_Name: Farmhouse
+  m_EditorClassIdentifier: 
+  displayName: Farmhouse
+  category: {fileID: 11400000, guid: e3185fbe20bf471f8a04697739131855, type: 2}
+  icon: {fileID: 0}
+  prefab: {fileID: 919132149155446097, guid: 2b1a118e6d30d274da92655e66a8b90e, type: 3}
+  size: {x: 1, y: 1}
+  housingCapacity: 0
+  cost:
+  - type: {fileID: 11400000, guid: 5589467ea08be774796d7cf53d3693a3, type: 2}
+    amount: 2
+  - type: {fileID: 11400000, guid: 00b401acf0f04dbea4369c68bc85b44a, type: 2}
+    amount: 5
+  productionPerTick:
+  - type: {fileID: 11400000, guid: f9c1c3cb28cc6194590d52779d314ab2, type: 2}
+    amount: 1
+  productionIntervalTicks: 10
+  upkeepPerTick:
+  - type: {fileID: 11400000, guid: 00b401acf0f04dbea4369c68bc85b44a, type: 2}
+    amount: 0.001
+  requiredTags: 0
+  requireAnyTags: 0
+  forbiddenTags: 8
+  ignoreUnbuildable: 0
+  clearDecorations: 1
+  convertToClearedTile: 0
+  tileBonuses: []
+  usesFertility: 1
+  fieldBuilding: {fileID: 11400000, guid: 628d5e9c03188004483aa5351c2a8236, type: 2}
+  maxFields: 6
+  fieldsForFullOutput: 5

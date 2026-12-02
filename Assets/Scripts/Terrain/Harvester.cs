@@ -78,6 +78,13 @@ namespace Puzzle.Terrain
             }
         }
 
+        /// <summary>What it's cutting of one resource per tick right now (0 while waiting for regrowth).</summary>
+        public float CurrentOutputPerTick(ResourceType type)
+        {
+            if (type == null || type != Resource || IsWaiting) return 0f;
+            return Amount / IntervalTicks * Efficiency * GameModifiers.Production(Resource, false);
+        }
+
         public void Tick()
         {
             if (_progress < IntervalTicks)

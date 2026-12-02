@@ -15,6 +15,7 @@ MonoBehaviour:
   surviveSeconds: 300
   maxDeaths: 5
   loseIfEveryoneDies: 1
+  startingGraceSeconds: 60
   deadlyNeeds: []
   graceSeconds: 20
   extraRandomSeconds: 10

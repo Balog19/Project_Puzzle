@@ -191,6 +191,9 @@ MonoBehaviour:
   showStatus: 1
   statusPosition: {x: 16, y: 90}
   bannerSeconds: 4
+  alertSeconds: 6
+  alertMaxTint: 0.6
+  alertFlashSpeed: 0.5
 --- !u!1 &252788048
 GameObject:
   m_ObjectHideFlags: 0

@@ -16,6 +16,7 @@ MonoBehaviour:
   description: Farms grow at half speed
   announce: 1
   warningSeconds: 10
+  redEventScreen: 1
   effects:
   - kind: 0
     resource: {fileID: 0}

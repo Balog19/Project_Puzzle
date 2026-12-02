@@ -17,6 +17,10 @@ namespace Puzzle.Loop
         [SerializeField] private bool showStatus = true;
         [SerializeField] private Vector2 statusPosition = new Vector2(16f, 90f);
         [SerializeField, Min(0.5f)] private float bannerSeconds = 4f;
+        [Header("Red event screen")]
+        [SerializeField, Min(0.5f)] private float alertSeconds = 3.5f;
+        [SerializeField, Range(0f, 1f)] private float alertMaxTint = 0.35f;
+        [SerializeField, Min(0.1f)] private float alertFlashSpeed = 2f;
 
         private static readonly Color Panel = new Color(0.08f, 0.09f, 0.11f, 0.85f);
         private static readonly Color Warning = new Color(1f, 0.6f, 0.25f);
@@ -29,6 +33,10 @@ namespace Puzzle.Loop
         private Label _modalTitle;
         private Label _modalBody;
         private VisualElement _modalButtons;
+        private VisualElement _alert;
+        private Label _alertTitle;
+        private Label _alertBody;
+        private float _alertEndsAt = -1f;
 
         private float _bannerHideAt;
         private float _refreshTimer;
@@ -56,6 +64,7 @@ namespace Puzzle.Loop
 
         private void Update()
         {
+            if (_alertEndsAt > 0f) UpdateAlert();
             if (_banner != null && _banner.style.display == DisplayStyle.Flex && Time.unscaledTime >= _bannerHideAt)
                 _banner.style.display = DisplayStyle.None;
 
@@ -90,14 +99,19 @@ namespace Puzzle.Loop
             loop.Events.VoteResolved -= OnVoteResolved;
         }
 
-        private void OnWarned(GameEvent e, float secondsUntil) =>
-            ShowBanner($"{e.Title.ToUpperInvariant()} INCOMING",
-                $"In {Mathf.CeilToInt(secondsUntil)} seconds. {e.Description}", Warning);
+        private void OnWarned(GameEvent e, float secondsUntil)
+        {
+            string title = $"{e.Title.ToUpperInvariant()} INCOMING";
+            string body = $"In {Mathf.CeilToInt(secondsUntil)} seconds. {e.Description}";
+            if (e.RedEventScreen) ShowAlert(title, body);
+            else ShowBanner(title, body, Warning);
+        }
 
         private void OnStarted(GameEvent e)
         {
             if (!e.Announce || e is VoteEvent) return;   // votes get the popup instead
-            ShowBanner(e.Title, e.Description, Color.white);
+            if (e.RedEventScreen) ShowAlert(e.Title.ToUpperInvariant(), e.Description);
+            else ShowBanner(e.Title, e.Description, Color.white);
         }
 
         private void OnEffectEnded(EventScheduler.ActiveEffect effect) =>
@@ -187,7 +201,30 @@ namespace Puzzle.Loop
 
             _status.text = _sb.ToString().TrimEnd('\n');
         }
+                private void ShowAlert(string title, string body)
+        {
+            _alertTitle.text = title;
+            _alertBody.text = body;
+            _alertBody.style.display = string.IsNullOrEmpty(body) ? DisplayStyle.None : DisplayStyle.Flex;
+            _alert.style.display = DisplayStyle.Flex;
+            _alertEndsAt = Time.unscaledTime + alertSeconds;
+        }
 
+        private void UpdateAlert()
+        {
+            float remaining = _alertEndsAt - Time.unscaledTime;
+            if (remaining <= 0f)
+            {
+                _alert.style.display = DisplayStyle.None;
+                _alertEndsAt = -1f;
+                return;
+            }
+
+            float pulse = 0.6f + 0.4f * Mathf.Sin(Time.unscaledTime * alertFlashSpeed * Mathf.PI * 2f);            float fade = Mathf.Clamp01(remaining / 0.5f);   // fades out over the last half second
+            _alert.style.backgroundColor = new Color(0.85f, 0.05f, 0.05f, alertMaxTint * pulse * fade);
+            _alertTitle.style.opacity = fade;
+            _alertBody.style.opacity = fade;
+        }
         private void ShowBanner(string title, string body, Color color)
         {
             _bannerTitle.text = title;
@@ -253,6 +290,24 @@ namespace Puzzle.Loop
             bannerBox.Add(_bannerBody);
             _banner.Add(bannerBox);
             root.Add(_banner);
+
+            _alert = new VisualElement { pickingMode = PickingMode.Ignore };
+            _alert.style.position = Position.Absolute;
+            _alert.style.left = _alert.style.right = _alert.style.top = _alert.style.bottom = 0;
+            _alert.style.justifyContent = Justify.Center;
+            _alert.style.alignItems = Align.Center;
+            _alert.style.display = DisplayStyle.None;
+            _alertTitle = Text(64, true);
+            _alertTitle.style.unityTextAlign = TextAnchor.MiddleCenter;
+            _alertTitle.style.unityTextOutlineWidth = 1f;
+            _alertTitle.style.unityTextOutlineColor = Color.black;
+            _alertBody = Text(24, false);
+            _alertBody.style.unityTextAlign = TextAnchor.MiddleCenter;
+            _alertBody.style.marginTop = 8;
+            _alertBody.style.maxWidth = 900;
+            _alert.Add(_alertTitle);
+            _alert.Add(_alertBody);
+            root.Add(_alert);
 
             _modal = new VisualElement();   // full-screen, blocks clicks while open
             _modal.style.position = Position.Absolute;

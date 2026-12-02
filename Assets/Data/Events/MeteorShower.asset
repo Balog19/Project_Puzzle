@@ -16,6 +16,7 @@ MonoBehaviour:
   description: A meteor struck the colony!
   announce: 1
   warningSeconds: 10
+  redEventScreen: 1
   meteors: 1
   buildingHitChance: 0.7
   canHitRoads: 0

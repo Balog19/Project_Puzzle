@@ -1,7 +1,13 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
-    <!-- TopBar.uxml: population plus one ResourceCounter per resource (added by TopBarWidget). -->
+    <!-- TopBar.uxml: full-width bar with fixed columns, so numbers never shift around.
+         Each column has a main value (top row) and a detail line underneath (bottom row) that is always there,
+         just empty when there's nothing to say (starving people, goods in buildings, money per tick).
+         Population is the first column; one ResourceCounter column per resource is added by TopBarWidget. -->
     <ui:VisualElement class="panel top-bar__content">
-        <ui:Label name="population" text="Housed: 0 / 0" class="label top-bar__item" />
+        <ui:VisualElement class="top-bar__column">
+            <ui:Label name="population" text="Housed: 0 / 0" class="label top-bar__value" />
+            <ui:Label name="population-detail" text="" class="label top-bar__detail" />
+        </ui:VisualElement>
         <ui:VisualElement name="resources" class="top-bar__resources" />
     </ui:VisualElement>
 </ui:UXML>

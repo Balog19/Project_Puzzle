@@ -1,4 +1,8 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
-    <!-- ResourceCounter.uxml: one resource in the top bar. Text is set by TopBarWidget. -->
-    <ui:Label name="value" text="Resource: 0" class="label top-bar__item" />
+    <!-- ResourceCounter.uxml: one resource column in the top bar: stockpile on top, extra info underneath
+         (goods still in buildings, Money per tick). Text is set by TopBarWidget. -->
+    <ui:VisualElement class="top-bar__column">
+        <ui:Label name="value" text="Resource: 0" class="label top-bar__value" />
+        <ui:Label name="detail" text="" class="label top-bar__detail" />
+    </ui:VisualElement>
 </ui:UXML>

@@ -59,6 +59,12 @@ namespace Puzzle.UI
                 game.Supply.Changed += BuildSections;
                 OnDispose(() => game.Supply.Changed -= BuildSections);
             }
+            // Farmhouses and fields: rebuild when fields are added, removed or reassigned.
+            if (building.Data.IsFarmhouse || building.WorkedBy != null || IsField(building))
+            {
+                game.Farms.Changed += BuildSections;
+                OnDispose(() => game.Farms.Changed -= BuildSections);
+            }
 
             BuildSections();
         }
@@ -91,13 +97,37 @@ namespace Puzzle.UI
         {
             ClearRows();
 
-            if (Building.Producer != null)
+            if (Building.Farm != null)
+            {
+                AddFarmSections(Building.Farm, Building.Producer);
+            }
+            else if (Building.Producer != null)
             {
                 Producer producer = Building.Producer;
                 string land = $"{(producer.Efficiency * 100f):0}% speed";
-                // Real output on the last tick (land efficiency and rule changes).
-                AddInfoRow(() => ("Produces", UIFormat.RatesPerTick(producer.OutputPerTick, "+", producer.LastMultiplier), producer.LastMultiplier <= 0f));
+                if (producer.IsTimed)
+                {
+                    // "Making 1 Wheat (every 0.5s)" with a bar for the current cycle
+                    string output = UIFormat.Amounts(producer.OutputPerTick);
+                    string seconds = $"{producer.IntervalTicks / (producer.Efficiency * _game.Ticks.TicksPerSecond):0.##}s";
+                    AddProgressRow(() => $"Making {output} (every {seconds})", () => producer.Progress);
+                }
+                else
+                {
+                    // Real output on the last tick (land efficiency and rule changes).
+                    AddInfoRow(() => ("Produces", UIFormat.RatesPerTick(producer.OutputPerTick, "+", producer.LastMultiplier), producer.LastMultiplier <= 0f));
+                }
                 AddInfoRow(() => ("Land", land, producer.Efficiency < 1f));
+            }
+
+            if (IsField(Building))
+            {
+                Building field = Building;
+                AddInfoRow(() => field.WorkedBy != null
+                    ? ("Worked by", field.WorkedBy.DisplayName, false)
+                    : ("Not connected", "touch a Farmhouse or its fields", true));
+                float fertility = AverageFertility(field.Area);
+                AddInfoRow(() => ("Fertility", $"{fertility * 100f:0}%", fertility < 0.5f));
             }
 
             if (Building.Harvester != null)
@@ -152,6 +182,49 @@ namespace Puzzle.UI
                     AddInfoRow(() => (person.ToString(), ResidentStatus(person),
                         person.IsIncomeBlocked || DeathCountdown(person) >= 0f));                }
             }
+        }
+
+        // Farmhouse: its cycle (speed from its fields, so the time is worked out live) and how many fields it has
+        private void AddFarmSections(Farm farm, Producer producer)
+        {
+            BuildingData data = farm.House.Data;
+            string fieldName = data.FieldBuilding.DisplayName;
+            if (producer != null && producer.IsTimed)
+            {
+                string output = UIFormat.Amounts(producer.OutputPerTick);
+                AddProgressRow(() =>
+                {
+                    float speed = producer.Efficiency;
+                    if (speed <= 0f) return $"No fields: place {fieldName} touching it";
+                    return $"Making {output} (every {producer.IntervalTicks / (speed * _game.Ticks.TicksPerSecond):0.##}s)";
+                }, () => producer.Progress);
+            }
+            AddInfoRow(() => ("Fields", $"{farm.Fields.Count} / {data.MaxFields}  ·  {farm.AverageFertility * 100f:0}% fertile",
+                farm.Fields.Count == 0));
+            if (producer != null)
+                AddInfoRow(() => ("Speed", $"{producer.Efficiency * 100f:0}%", producer.Efficiency < 1f));
+        }
+
+        // a field type of any Farmhouse in the game (e.g. Farmland)
+        private bool IsField(Building building)
+        {
+            foreach (BuildingData data in _game.Config.Buildings)
+            {
+                if (data != null && data.FieldBuilding == building.Data) return true;
+            }
+            return false;
+        }
+
+        private float AverageFertility(RectInt area)
+        {
+            float sum = 0f;
+            int count = 0;
+            foreach (Vector2Int cell in area.allPositionsWithin)
+            {
+                sum += _game.Tiles.GetFertility(cell);
+                count++;
+            }
+            return count > 0 ? sum / count : 0f;
         }
 
         /// <summary>One row per linked building ("Supplied by Farmland   5 roads"), or a warning if there are none.</summary>

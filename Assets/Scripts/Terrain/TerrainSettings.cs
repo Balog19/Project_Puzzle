@@ -62,11 +62,19 @@ namespace Puzzle.Terrain
         [SerializeField] private TileType fallback;
         [SerializeField] private Overlay[] overlays;
 
+        [Header("Fertility")]
+        [Tooltip("how big the fertile / poor patches are: smaller = bigger, smoother gradients across the world " +
+                 "(0.02 = roughly one rich and one poor region across a 60-tile map)")]
+        [SerializeField, Range(0.005f, 0.2f)] private float fertilityScale = 0.02f;
+        [Tooltip("snap fertility to this many even levels (5 = 0/25/50/75/100%). 0 = smooth, any value 0-100%")]
+        [SerializeField, Min(0)] private int fertilitySteps;
+
         [Header("Decorations")]
         [Tooltip("seed for where trees/rocks go, so the same level always looks the same")]
         [SerializeField] private int decorationSeed = 777;
 
         [NonSerialized] private int _lastSeed;
+        [NonSerialized] private float[] _fertilitySorted; // the playable map's raw fertility noise, for the scenery to match
 
         public LevelData Level { get => level; set => level = value; }
         public TileType Fallback => fallback;
@@ -135,6 +143,43 @@ namespace Puzzle.Terrain
             if (levelMap != null && !scenery) ApplyLevelMap(width, height, types, extraTags);
 
             TagShores(width, height, types, extraTags);
+        }
+
+        // fills in each cell's land fertility (0-1), indexed y * width + x: big smooth gradients from low-frequency noise,
+        // spread out evenly so there is as much land at 10% as at 90% (each value is replaced by how much of the
+        // playable map is below it). the scenery passes noiseOffset like Generate and reuses the playable map's
+        // spread, so the gradient carries on past the edge.
+        public void GenerateFertility(int width, int height, float[] into, Vector2Int noiseOffset = default)
+        {
+            bool scenery = noiseOffset != Vector2Int.zero;
+            int usedSeed = randomizeSeed ? _lastSeed : seed;
+            var rng = new System.Random(unchecked(usedSeed * 31 + 0x51ED));
+            Vector2 offset = RandomOffset(rng);
+
+            for (int y = 0; y < height; y++)
+            for (int x = 0; x < width; x++)
+            {
+                float nx = x + noiseOffset.x, ny = y + noiseOffset.y;
+                float a = Mathf.PerlinNoise(nx * fertilityScale + offset.x, ny * fertilityScale + offset.y);
+                float b = Mathf.PerlinNoise(nx * fertilityScale * 2f + offset.y, ny * fertilityScale * 2f + offset.x);
+                into[y * width + x] = (a * 2f + b) / 3f;
+            }
+
+            if (!scenery || _fertilitySorted == null)
+            {
+                _fertilitySorted = (float[])into.Clone();
+                Array.Sort(_fertilitySorted);
+            }
+
+            int last = _fertilitySorted.Length - 1;
+            for (int i = 0; i < into.Length; i++)
+            {
+                int rank = Array.BinarySearch(_fertilitySorted, into[i]);
+                if (rank < 0) rank = ~rank;
+                float f = last > 0 ? Mathf.Clamp01((float)rank / last) : 1f;
+                if (fertilitySteps > 1) f = Mathf.Round(f * (fertilitySteps - 1)) / (fertilitySteps - 1);
+                into[i] = f;
+            }
         }
 
         private TileType Pick(float h, float m)

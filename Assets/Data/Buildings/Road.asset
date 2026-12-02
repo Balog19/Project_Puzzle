@@ -24,7 +24,7 @@ MonoBehaviour:
   productionPerTick: []
   upkeepPerTick:
   - type: {fileID: 11400000, guid: 00b401acf0f04dbea4369c68bc85b44a, type: 2}
-    amount: 0.001
+    amount: 0.0001
   isStorage: 0
   storageCollectPerTick: 1
   isRoad: 1

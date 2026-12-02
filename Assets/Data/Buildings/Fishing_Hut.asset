@@ -22,13 +22,13 @@ MonoBehaviour:
   - type: {fileID: 11400000, guid: 5589467ea08be774796d7cf53d3693a3, type: 2}
     amount: 5
   - type: {fileID: 11400000, guid: 00b401acf0f04dbea4369c68bc85b44a, type: 2}
-    amount: 5
+    amount: 15
   productionPerTick:
   - type: {fileID: 11400000, guid: 9ef2840287c7e7e498a764085ab49089, type: 2}
     amount: 0.03
   upkeepPerTick:
   - type: {fileID: 11400000, guid: 00b401acf0f04dbea4369c68bc85b44a, type: 2}
-    amount: 0.01
+    amount: 0.001
   requiredTags: 64
   requireAnyTags: 0
   forbiddenTags: 8

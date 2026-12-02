@@ -35,6 +35,8 @@ namespace Puzzle.Core
         [SerializeField] private Material terrainMaterial;
         [Tooltip("Random brightness change per cell so the land looks less flat.")]
         [SerializeField, Range(0f, 0.2f)] private float terrainColorVariation = 0.05f;
+        [Tooltip("How much darker buildable land (grass, forest) is at 0% fertility than at 100%. 0 = no difference.")]
+        [SerializeField, Range(0f, 1f)] private float fertilityShading = 0.35f;
         [Tooltip("Purely visual land this many tiles wide all around the map, so the void past the edge is never seen. " +
                  "The camera's zoom-out is capped to stay inside it. 0 = none.")]
         [SerializeField, Min(0)] private int sceneryMargin = 60;
@@ -84,6 +86,7 @@ namespace Puzzle.Core
         public TerrainSettings Terrain => terrain;
         public Material TerrainMaterial => terrainMaterial;
         public float TerrainColorVariation => terrainColorVariation;
+        public float FertilityShading => fertilityShading;
         public int SceneryMargin => sceneryMargin;
 
         public int TicksPerSecond => ticksPerSecond;

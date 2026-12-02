@@ -33,6 +33,7 @@ namespace Puzzle.Terrain
         private TileType[] _types;
         private TileTag[] _extraTags;
         private float[] _resources;
+        private float[] _fertility;
         private List<TileDecoration>[] _decorations;
         private Transform _decorationRoot;
 
@@ -69,10 +70,12 @@ namespace Puzzle.Terrain
             _types = new TileType[count];
             _extraTags = new TileTag[count];
             _resources = new float[count];
+            _fertility = new float[count];
             _decorations = new List<TileDecoration>[count];
             _growing.Clear();
 
             _settings.Generate(_grid.Width, _grid.Height, _types, _extraTags);
+            _settings.GenerateFertility(_grid.Width, _grid.Height, _fertility);
 
             for (int i = 0; i < count; i++)
             {
@@ -100,6 +103,20 @@ namespace Puzzle.Terrain
             if (!IsReady || !_grid.InBounds(cell)) return TileTag.None;
             int i = Index(cell);
             return (_types[i] != null ? _types[i].Tags : TileTag.None) | _extraTags[i];
+        }
+
+        /// <summary>How fertile the ground itself is here, 0-1 (big smooth patches across the map), whatever the tile is.</summary>
+        public float GetLandFertility(Vector2Int cell) =>
+            IsReady && _grid.InBounds(cell) && _fertility != null ? _fertility[Index(cell)] : 1f;
+
+        /// <summary>
+        /// Fertility for farming here, 0-1+: the land's fertility times the tile type's multiplier
+        /// (1 for grass and forest, 0 for a scorched crater).
+        /// </summary>
+        public float GetFertility(Vector2Int cell)
+        {
+            TileType tile = GetTile(cell);
+            return tile != null ? GetLandFertility(cell) * tile.Fertility : 0f;
         }
 
         public void SetTile(Vector2Int cell, TileType type)
@@ -271,7 +288,7 @@ namespace Puzzle.Terrain
                     if (bonus != null && bonus.tag != TileTag.None && (tags & bonus.tag) == bonus.tag)
                         e *= bonus.multiplier;
                 }
-                if (building.UsesFertility) e *= tile.Fertility;
+                if (building.UsesFertility) e *= GetFertility(cell);
 
                 total += e;
                 count++;

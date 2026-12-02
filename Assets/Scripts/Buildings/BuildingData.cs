@@ -43,6 +43,9 @@ namespace Puzzle.Buildings
         [SerializeField] private Sprite icon;
         [Tooltip("Model spawned when placed; its pivot should be at the base. Empty = a placeholder box. Roads use Road Pieces instead.")]
         [SerializeField] private GameObject prefab;
+        [Tooltip("Optional: several models for this building (e.g. 4 house styles). Each one placed picks one at random; " +
+                 "the placement ghost shows the one you're about to get. Empty = always use Prefab.")]
+        [SerializeField] private List<GameObject> prefabVariants = new List<GameObject>();
         [Tooltip("Footprint in cells (x = grid X, y = grid Z).")]
         [SerializeField] private Vector2Int size = Vector2Int.one;
         [Tooltip("People who can live here. 0 = not a house.")]
@@ -53,8 +56,11 @@ namespace Puzzle.Buildings
         [SerializeField] private List<ResourceAmount> cost = new List<ResourceAmount>();
 
         [Header("Per tick")]
-        [Tooltip("Resources added every tick once placed. Leave empty for none.")]
+        [Tooltip("Resources it makes: every tick, or once per cycle if Production Interval Ticks is set (e.g. 1 Wheat). Leave empty for none.")]
         [SerializeField] private List<ResourceAmount> productionPerTick = new List<ResourceAmount>();
+        [Tooltip("0 = make the Production amounts every tick. N = make them once every N ticks at 100% land speed " +
+                 "(20 ticks = 1 second, so 10 = every half second). Good land and rule changes make the cycle faster or slower.")]
+        [SerializeField, Min(0)] private int productionIntervalTicks;
         [Tooltip("Running cost charged every tick (usually Money; Money can go into debt).")]
         [SerializeField] private List<ResourceAmount> upkeepPerTick = new List<ResourceAmount>();
 
@@ -89,6 +95,16 @@ namespace Puzzle.Buildings
         [Tooltip("Ticks between loads at 100% land speed (20 ticks = 1 second, so 200 = one load every 10 seconds).")]
         [SerializeField, Min(1)] private int harvestIntervalTicks = 200;
 
+        [Header("Farm")]
+        [Tooltip("Makes this a Farmhouse: its production speed comes from fields of this building (Farmland) touching it, " +
+                 "or touching a field that does. Empty = not a farmhouse.")]
+        [SerializeField] private BuildingData fieldBuilding;
+        [Tooltip("Most fields one Farmhouse can work (fields past this stay unused or go to another Farmhouse).")]
+        [SerializeField, Min(1)] private int maxFields = 6;
+        [Tooltip("How many 100%-fertile fields make it run at full speed (the Production above). " +
+                 "Speed = total fertility of its fields / this. 5 fields at 100% = full speed, 6 = 120%.")]
+        [SerializeField, Min(0.01f)] private float fieldsForFullOutput = 5f;
+
         [Header("Storage")]
         [Tooltip("This is a storage: it collects goods from producers within road range into the shared storage pool, " +
                  "and delivers from that pool to houses within road range.")]
@@ -106,10 +122,34 @@ namespace Puzzle.Buildings
         public BuildingCategory Category => category;
         public Sprite Icon => icon;
         public GameObject Prefab => prefab;
+        public IReadOnlyList<GameObject> PrefabVariants => prefabVariants;
+
+        /// <summary>True if this building has more than one model to pick from.</summary>
+        public bool HasVariants => prefabVariants.Exists(v => v != null);
+
+        /// <summary>A random model from Prefab Variants, or Prefab if there are none (may be null: placeholder).</summary>
+        public GameObject PickPrefab()
+        {
+            int count = 0;
+            foreach (GameObject variant in prefabVariants)
+            {
+                if (variant != null) count++;
+            }
+            if (count == 0) return prefab;
+
+            int pick = UnityEngine.Random.Range(0, count);
+            foreach (GameObject variant in prefabVariants)
+            {
+                if (variant == null) continue;
+                if (pick-- == 0) return variant;
+            }
+            return prefab;
+        }
         public Vector2Int Size => Vector2Int.Max(size, Vector2Int.one);
         public int HousingCapacity => housingCapacity;
         public IReadOnlyList<ResourceAmount> Cost => cost;
         public IReadOnlyList<ResourceAmount> ProductionPerTick => productionPerTick;
+        public int ProductionIntervalTicks => productionIntervalTicks;
         public IReadOnlyList<ResourceAmount> UpkeepPerTick => upkeepPerTick;
 
         public bool Produces => productionPerTick.Count > 0;
@@ -118,6 +158,12 @@ namespace Puzzle.Buildings
         public bool IsRoad => isRoad;
         public RoadPieces RoadPieces => roadPieces;
         public bool IsStorage => isStorage;
+
+        public BuildingData FieldBuilding => fieldBuilding;
+        public int MaxFields => maxFields;
+        public float FieldsForFullOutput => fieldsForFullOutput;
+        /// <summary>True if this building's speed comes from attached fields (a Farmhouse).</summary>
+        public bool IsFarmhouse => fieldBuilding != null;
 
         public TileTag RequiredTags => requiredTags;
         public TileTag RequireAnyTags => requireAnyTags;

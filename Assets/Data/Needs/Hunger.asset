@@ -14,8 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   displayName: Hunger
   resource: {fileID: 11400000, guid: f9c1c3cb28cc6194590d52779d314ab2, type: 2}
-  amountPerTick: 0.002
-  incomePerTick: 0.02
+  amountPerTick: 0.02
+  incomePerTick: 0.004
   stopsAllIncomeWhenUnmet: 1
   metLabel: Fed
   unmetLabel: Starving

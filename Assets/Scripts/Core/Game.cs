@@ -50,6 +50,7 @@ namespace Puzzle.Core
         public RoadSystem Roads { get; private set; }
         /// <summary>Road reach between buildings: what houses can take from, what storages collect from.</summary>
         public SupplySystem Supply { get; private set; }
+        public FarmSystem Farms { get; private set; }
         /// <summary>People, their needs, and housing.</summary>
         public PopulationSystem Population { get; private set; }
 
@@ -76,15 +77,17 @@ namespace Puzzle.Core
             Grid = CreateGrid();
             Tiles = new TileMap(Grid, config.Terrain, CreateChild("Terrain Models"));
             if (config.Terrain != null)
-                TerrainView = TerrainView.Create(Tiles, config.TerrainMaterial, 0f, config.TerrainColorVariation, transform);
+                TerrainView = TerrainView.Create(Tiles, config.TerrainMaterial, 0f, config.TerrainColorVariation,
+                    config.FertilityShading, transform);
             if (config.Terrain != null && config.SceneryMargin > 0)
                 Scenery = SceneryView.Create(Grid, config.Terrain, config.SceneryMargin, config.TerrainMaterial,
-                    config.TerrainColorVariation, transform);
+                    config.TerrainColorVariation, config.FertilityShading, transform);
             GridView = GridView.Create(Grid, config.GridMaterial, config.GridOverlayHeight, transform);
             Ticks = new TickSystem(config.TicksPerSecond, config.MaxTicksPerFrame);
             Ticks.Register(Tiles, TickPhase.Production); // nature regrows before buildings harvest
             Resources = new ResourceSystem(config.Resources);
             Buildings = new BuildingSystem(Grid, Tiles, Resources, Ticks, CreateChild("Buildings"));
+            Farms = new FarmSystem(Buildings, Tiles);
             Roads = new RoadSystem(Grid, Buildings);
             Supply = new SupplySystem(Roads, Buildings, Resources, Ticks, config.MaxSupplyRoadDistance);
             Population = new PopulationSystem(config, Resources, Buildings, Ticks, Supply);
@@ -101,6 +104,7 @@ namespace Puzzle.Core
 
             Population?.Dispose();
             Supply?.Dispose();
+            Farms?.Dispose();
             Roads?.Dispose();
             Instance = null;
         }

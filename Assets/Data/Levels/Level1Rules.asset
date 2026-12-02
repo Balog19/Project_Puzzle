@@ -23,26 +23,34 @@ MonoBehaviour:
   schedule:
   - gameEvent: {fileID: 11400000, guid: fbbb1d34315474babbfd01c385f7421d, type: 2}
     atSeconds: 20
-    times: 5
+    times: 3
+    repeatEvery: 30
+  - gameEvent: {fileID: 11400000, guid: 6ed3036dcddcc5f4a821c42b09ae4524, type: 2}
+    atSeconds: 120
+    times: 2
+    repeatEvery: 30
+  - gameEvent: {fileID: 11400000, guid: 0bfe6c8d390bb0a46a8c5ab75ffc975b, type: 2}
+    atSeconds: 220
+    times: 2
     repeatEvery: 40
   - gameEvent: {fileID: 11400000, guid: 8cf218de419fb4923809df54a10eacdf, type: 2}
     atSeconds: 90
-    times: 5
-    repeatEvery: 40
+    times: 2
+    repeatEvery: 120
   - gameEvent: {fileID: 11400000, guid: 08e2af7c2305c4233a3676ed6c010947, type: 2}
     atSeconds: 120
-    times: 5
+    times: 1
     repeatEvery: 40
   - gameEvent: {fileID: 11400000, guid: de43dd4c199794643b8789063f2ccc9f, type: 2}
     atSeconds: 150
-    times: 5
-    repeatEvery: 40
+    times: 2
+    repeatEvery: 100
   - gameEvent: {fileID: 11400000, guid: ee1b619473596404d8b8c8e4600787bf, type: 2}
     atSeconds: 200
-    times: 5
-    repeatEvery: 40
+    times: 1
+    repeatEvery: 100
   - gameEvent: {fileID: 11400000, guid: f717645e2e510472a83291fa94dfcc17, type: 2}
     atSeconds: 240
-    times: 5
+    times: 1
     repeatEvery: 40
   randomSeed: 1

@@ -13,14 +13,14 @@ MonoBehaviour:
   m_Name: MeteorShower
   m_EditorClassIdentifier: Assembly-CSharp::Puzzle.Loop.MeteorShowerEvent
   title: Meteor Shower
-  description: A meteor struck the colony!
+  description: A meteor has struck the colony!
   announce: 1
-  warningSeconds: 10
+  warningSeconds: 30
   redEventScreen: 1
-  meteors: 1
-  buildingHitChance: 0.7
+  meteors: 3
+  buildingHitChance: 0.4
   canHitRoads: 0
-  burnRadius: 4
+  burnRadius: 2
   preferForest: 1
   burntTile: {fileID: 11400000, guid: 0b170e42992b1479380c6e173657d68b, type: 2}
   spareWater: 0

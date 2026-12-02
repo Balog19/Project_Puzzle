@@ -20,13 +20,12 @@ MonoBehaviour:
   housingCapacity: 0
   cost:
   - type: {fileID: 11400000, guid: 5589467ea08be774796d7cf53d3693a3, type: 2}
-    amount: 5
-  productionPerTick:
-  - type: {fileID: 11400000, guid: f9c1c3cb28cc6194590d52779d314ab2, type: 2}
-    amount: 0.05
-  upkeepPerTick:
+    amount: 1
   - type: {fileID: 11400000, guid: 00b401acf0f04dbea4369c68bc85b44a, type: 2}
-    amount: 0.01
+    amount: 2
+  productionPerTick: []
+  productionIntervalTicks: 0
+  upkeepPerTick: []
   requiredTags: 0
   requireAnyTags: 0
   forbiddenTags: 8
@@ -34,4 +33,4 @@ MonoBehaviour:
   clearDecorations: 1
   convertToClearedTile: 0
   tileBonuses: []
-  usesFertility: 1
+  usesFertility: 0

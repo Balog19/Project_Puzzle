@@ -1,36 +1,50 @@
 using System.Collections.Generic;
 using Puzzle.Core;
 using Puzzle.Economy;
+using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace Puzzle.UI
 {
     /// <summary>
-    /// The bar at the top of the screen (layout: UI/Layouts/TopBar.uxml).
-    /// Shows population (housed / total, starving), then one counter per resource in the GameConfig,
-    /// created automatically from the ResourceCounter template. Each counter shows the stockpile (what building
-    /// costs can use), plus goods still sitting in buildings; Money also shows its net change per tick.
+    /// The bar across the top of the screen (layout: UI/Layouts/TopBar.uxml). Fixed columns so numbers stay put:
+    /// population first, then one column per resource in the GameConfig (from the ResourceCounter template).
+    /// Each column shows its main value on top and an always-present detail line underneath, filled only when
+    /// there's something to say: starving people, goods still sitting in buildings, net change per second (made minus eaten; Money: taxes minus upkeep).
     /// </summary>
     public class TopBarWidget : Widget
     {
         private const string NegativeClass = "label--negative";
 
+        private struct Counter
+        {
+            public Label Value;
+            public Label Detail;
+        }
+
         private readonly Game _game;
         private readonly Label _population;
-        private readonly Dictionary<ResourceType, Label> _counters = new Dictionary<ResourceType, Label>();
+        private readonly Label _populationDetail;
+        private readonly Dictionary<ResourceType, Counter> _counters = new Dictionary<ResourceType, Counter>();
 
         public TopBarWidget(VisualElement root, Game game, VisualTreeAsset counterTemplate) : base(root)
         {
             _game = game;
             _population = Q<Label>("population");
+            _populationDetail = Q<Label>("population-detail");
 
             VisualElement resourceList = Q<VisualElement>("resources");
             foreach (ResourceAmount entry in game.Config.Resources)
             {
                 if (entry.Type == null || _counters.ContainsKey(entry.Type)) continue;
 
-                _counters[entry.Type] = Spawn(counterTemplate, resourceList).Q<Label>("value");
+                VisualElement column = Spawn(counterTemplate, resourceList);
+                column.style.flexGrow = 1;
+                column.style.flexBasis = 0;
+                _counters[entry.Type] = new Counter { Value = column.Q<Label>("value"), Detail = column.Q<Label>("detail") };
             }
+            // every column (population + each resource) gets the same width
+            resourceList.style.flexGrow = Mathf.Max(1, _counters.Count);
 
             // Goods in buildings change every tick, so the counters refresh once per tick.
             game.Ticks.Ticked += RefreshCounters;
@@ -47,15 +61,36 @@ namespace Puzzle.UI
             foreach (var pair in _counters)
             {
                 ResourceType type = pair.Key;
+                Counter counter = pair.Value;
                 float stockpile = _game.Resources.Get(type);
                 float inBuildings = _game.Supply.TotalStored(type);
 
-                string text = $"{type.DisplayName}: {UIFormat.Whole(stockpile)}";
-                if (inBuildings >= 1f) text += $" (+{UIFormat.Whole(inBuildings)} in buildings)";
-                if (type == _game.Config.Money) text += $" ({UIFormat.SignedRate(NetMoneyPerTick())}/tick)";
+                counter.Value.text = $"{type.DisplayName}: {UIFormat.Whole(stockpile)}";
+                counter.Value.EnableInClassList(NegativeClass, stockpile < 0f);
 
-                pair.Value.text = text;
-                pair.Value.EnableInClassList(NegativeClass, stockpile < 0f);
+                string detail = "";
+                bool negative = false;
+                if (type == _game.Config.Money)
+                {
+                    float net = NetMoneyPerTick() * _game.Ticks.TicksPerSecond;
+                    detail = $"{(net >= 0f ? "+" : "")}{net:0.00} / sec";
+                    negative = net < 0f;
+                }
+                else
+                {
+                    // made minus what people eat (just "made" for things nobody eats, like Wood)
+                    float net = (_game.Buildings.CurrentProductionPerTick(type) - _game.Population.DemandPerTick(type))
+                                * _game.Ticks.TicksPerSecond;
+                    detail = $"{(net >= 0f ? "+" : "")}{net:0.00} / sec";
+                    negative = net < 0f;
+                }
+                if (inBuildings >= 1f)
+                {
+                    if (detail.Length > 0) detail += "   ";
+                    detail += $"+{UIFormat.Whole(inBuildings)} in buildings";
+                }
+                counter.Detail.text = detail;
+                counter.Detail.EnableInClassList(NegativeClass, negative);
             }
         }
 
@@ -66,11 +101,10 @@ namespace Puzzle.UI
         private void RefreshPopulation()
         {
             var population = _game.Population;
-            string text = $"Housed: {population.Housed} / {population.Total}";
-            if (population.Starving > 0) text += $"   Starving: {population.Starving}";
+            _population.text = $"Housed: {population.Housed} / {population.Total}";
 
-            _population.text = text;
-            _population.EnableInClassList(NegativeClass, population.Starving > 0);
+            _populationDetail.text = population.Starving > 0 ? $"Starving: {population.Starving}" : "";
+            _populationDetail.EnableInClassList(NegativeClass, population.Starving > 0);
         }
     }
 }

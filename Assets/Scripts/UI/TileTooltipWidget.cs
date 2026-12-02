@@ -121,10 +121,38 @@ namespace Puzzle.UI
 
             if (!string.IsNullOrEmpty(placement.InvalidReason))
                 _sb.Append("\n<color=#FF6B5B>").Append(placement.InvalidReason).Append("</color>");
-            else if (b.Produces || b.Harvests)
+            else if ((b.Produces && !b.IsFarmhouse) || b.Harvests)
                 _sb.Append("\nSpeed here: ").Append((placement.PreviewEfficiency * 100f).ToString("0")).Append('%');
 
             if (b.Harvests) DescribeHarvestRange(b, BuildingSystem.FootprintAt(b, cell));
+            if (b.IsFarmhouse)
+                _sb.Append("\nPlace ").Append(b.FieldBuilding.DisplayName).Append(" touching it (up to ").Append(b.MaxFields).Append(')');
+            else if (IsField(b)) DescribeField(b, BuildingSystem.FootprintAt(b, cell));
+        }
+
+        // a field (Farmland) about to be placed: how fertile the ground is and whether it joins a farm
+        private void DescribeField(BuildingData field, RectInt area)
+        {
+            float sum = 0f;
+            int count = 0;
+            foreach (Vector2Int c in area.allPositionsWithin)
+            {
+                sum += _game.Tiles.GetFertility(c);
+                count++;
+            }
+            float fertility = count > 0 ? sum / count : 0f;
+            _sb.Append("\nFertility here: ").Append((fertility * 100f).ToString("0")).Append('%');
+            if (_game.Farms.WouldConnect(field, area)) _sb.Append("\nJoins a farm");
+            else _sb.Append("\n<color=#FF6B5B>Must touch a Farmhouse or its fields</color>");
+        }
+
+        private bool IsField(BuildingData data)
+        {
+            foreach (BuildingData other in _game.Config.Buildings)
+            {
+                if (other != null && other.FieldBuilding == data) return true;
+            }
+            return false;
         }
 
         // "Demolish Lumberjack" + what would be lost with it
@@ -173,7 +201,7 @@ namespace Puzzle.UI
             {
                 _sb.Append("<b>").Append(t.DisplayName).Append("</b>");
                 if (t.Buildable)
-                    _sb.Append("\nFertility ").Append((t.Fertility * 100f).ToString("0")).Append('%');
+                    _sb.Append("\nFertility ").Append((tiles.GetFertility(cell) * 100f).ToString("0")).Append('%');
                 if (t.HasResource)
                 {
                     float amount = tiles.GetResource(cell);

@@ -15,6 +15,7 @@ namespace Puzzle.Terrain
 
         private readonly TileMap _tiles;
         private readonly float _colorVariation;
+        private readonly float _fertilityShading;
         private readonly Transform _transform;
         private readonly MeshRenderer _renderer;
         private readonly MaterialPropertyBlock _block = new MaterialPropertyBlock();
@@ -22,7 +23,9 @@ namespace Puzzle.Terrain
         private Mesh _mesh;
 
         /// <param name="colorVariation">changes brightness for cells randomly so it makes it look less flat</param>
-        public static TerrainView Create(TileMap tiles, Material material, float heightOffset, float colorVariation, Transform parent)
+        /// <param name="fertilityShading">how much darker buildable land is at 0% fertility (0 = no difference)</param>
+        public static TerrainView Create(TileMap tiles, Material material, float heightOffset, float colorVariation,
+            float fertilityShading, Transform parent)
         {
             var go = new GameObject("Terrain", typeof(MeshFilter), typeof(MeshRenderer));
             go.transform.SetParent(parent, true);
@@ -32,13 +35,14 @@ namespace Puzzle.Terrain
             if (material != null) renderer.sharedMaterial = material;
             else Debug.LogWarning("GameConfig has no terrain material; the terrain won't be visible.");
 
-            return new TerrainView(tiles, colorVariation, go.transform, renderer);
+            return new TerrainView(tiles, colorVariation, fertilityShading, go.transform, renderer);
         }
 
-        private TerrainView(TileMap tiles, float colorVariation, Transform transform, MeshRenderer renderer)
+        private TerrainView(TileMap tiles, float colorVariation, float fertilityShading, Transform transform, MeshRenderer renderer)
         {
             _tiles = tiles;
             _colorVariation = colorVariation;
+            _fertilityShading = fertilityShading;
             _transform = transform;
             _renderer = renderer;
 
@@ -86,6 +90,7 @@ namespace Puzzle.Terrain
         {
             TileType tile = _tiles.GetTile(cell);
             Color c = tile != null ? tile.Color : Color.magenta;
+            c = ShadeByFertility(c, tile, _tiles.GetLandFertility(cell), _fertilityShading);
 
             // stable per cell variation
             uint hash = unchecked((uint)(cell.x * 73856093 ^ cell.y * 19349663));
@@ -93,6 +98,17 @@ namespace Puzzle.Terrain
             c *= 1f + (t * 2f - 1f) * _colorVariation;
             c.a = 1f;
             return c;
+        }
+
+        /// <summary>
+        /// Darkens buildable land (grass, forest) the less fertile it is: full colour at 100%, <paramref name="amount"/>
+        /// darker at 0%. Water, rock and craters keep their colour. Shared with SceneryView so the edge matches.
+        /// </summary>
+        public static Color ShadeByFertility(Color c, TileType tile, float fertility, float amount)
+        {
+            if (tile == null || !tile.Buildable || amount <= 0f) return c;
+            float k = Mathf.Lerp(1f - amount, 1f, Mathf.Clamp01(fertility));
+            return new Color(c.r * k, c.g * k, c.b * k, c.a);
         }
 
         private void BuildMesh(GridMap grid)

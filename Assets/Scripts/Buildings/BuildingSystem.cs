@@ -104,11 +104,22 @@ namespace Puzzle.Buildings
             float total = 0f;
             foreach (Building building in _buildings)
             {
-                if (building.Producer == null) continue;
-                foreach (ResourceAmount item in building.Producer.OutputPerTick)
-                {
-                    if (item.Type == type) total += item.Amount;
-                }
+                if (building.Producer != null) total += building.Producer.AverageOutputPerTick(type);
+            }
+            return total;
+        }
+
+        /// <summary>
+        /// How much of one resource all buildings are making per tick right now: producers (with land speed and
+        /// rule changes) plus harvesters that aren't waiting for regrowth.
+        /// </summary>
+        public float CurrentProductionPerTick(ResourceType type)
+        {
+            float total = 0f;
+            foreach (Building building in _buildings)
+            {
+                if (building.Producer != null) total += building.Producer.CurrentOutputPerTick(type);
+                if (building.Harvester != null) total += building.Harvester.CurrentOutputPerTick(type);
             }
             return total;
         }
@@ -131,7 +142,8 @@ namespace Puzzle.Buildings
         // ---------- Placing & removing ----------
 
         /// <summary>Pays for and places a building. Returns null if it can't be placed there.</summary>
-        public Building Place(BuildingData data, RectInt area, Quaternion rotation)
+        /// <param name="model">Which of its models to spawn (e.g. the house style the ghost showed). Null = a random one.</param>
+        public Building Place(BuildingData data, RectInt area, Quaternion rotation, GameObject model = null)
         {
             if (data == null)
             {
@@ -141,7 +153,7 @@ namespace Puzzle.Buildings
 
             if (!CheckPlacement(data, area, out _, out float efficiency) || !_resources.TrySpend(data.Cost)) return null;
 
-            GameObject instance = Spawn(data, area, rotation);
+            GameObject instance = Spawn(data, area, rotation, model != null ? model : data.PickPrefab());
             Building building = instance.AddComponent<Building>();
             building.Init(data, area, efficiency);
             if (_tiles != null) _tiles.ApplyBuilding(data, area); // clear trees, forest -> grass...
@@ -156,7 +168,8 @@ namespace Puzzle.Buildings
 
             if (data.Produces)
             {
-                building.Producer = new Producer(building.Inventory, data.ProductionPerTick, efficiency, data.UsesFertility);
+                building.Producer = new Producer(building.Inventory, data.ProductionPerTick, efficiency, data.UsesFertility,
+                    data.ProductionIntervalTicks);
                 _ticks.Register(building.Producer, TickPhase.Production);
             }
 
@@ -179,12 +192,12 @@ namespace Puzzle.Buildings
             return building;
         }
 
-        // The prefab if there is one. Otherwise an empty object: roads get their piece from RoadSystem,
+        // The model if there is one. Otherwise an empty object: roads get their piece from RoadSystem,
         // other buildings get a placeholder box until a model is assigned.
-        private GameObject Spawn(BuildingData data, RectInt area, Quaternion rotation)
+        private GameObject Spawn(BuildingData data, RectInt area, Quaternion rotation, GameObject model)
         {
             Vector3 position = _grid.AreaToWorldCenter(area);
-            if (data.Prefab != null) return UnityEngine.Object.Instantiate(data.Prefab, position, rotation, _parent);
+            if (model != null) return UnityEngine.Object.Instantiate(model, position, rotation, _parent);
 
             var instance = new GameObject(data.DisplayName);
             instance.transform.SetParent(_parent, false);

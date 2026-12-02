@@ -10,6 +10,9 @@ namespace Puzzle.Player
     /// - The footprint turns red where it can't be placed (off-grid, occupied, wrong land, or unaffordable);
     ///   <see cref="InvalidReason"/> says which, and <see cref="PreviewEfficiency"/> how good the land is.
     /// - Buildings that harvest the land (Lumberjack) also show their work-area circle.
+    /// - Every building is placed at a random quarter-turn (0/90/180/270; non-square footprints only 0/180), and
+    ///   buildings with several models (house styles) pick one at random. The ghost shows exactly what you'll get,
+    ///   and a new pick is made after each placement.
     /// - Select places it and stays in this mode so more can be placed; Cancel goes back to SelectMode.
     /// </summary>
     public class PlaceBuildingMode : IPlacementMode
@@ -23,6 +26,8 @@ namespace Puzzle.Player
         private readonly PlayerController _player;
         private readonly Game _game;
         private GameObject _ghost;
+        private GameObject _model;     // the model the next placement will use (shown by the ghost)
+        private Quaternion _rotation;  // the rotation the next placement will use (shown by the ghost)
 
         public PlaceBuildingMode(PlayerController player, Game game)
         {
@@ -35,7 +40,7 @@ namespace Puzzle.Player
 
         public void Enter()
         {
-            _ghost = SpawnGhost(Building, _game.Grid.CellSize);
+            PickNext();
             _game.GridView.SetCursor(null);
         }
 
@@ -74,7 +79,8 @@ namespace Puzzle.Player
         {
             if (TryGetFootprint(pointer, out RectInt area))
             {
-                _game.Buildings.Place(Building, area, _ghost.transform.rotation);
+                Building placed = _game.Buildings.Place(Building, area, _rotation, _model);
+                if (placed != null) PickNext(); // the next one gets a new random rotation (and style)
             }
         }
 
@@ -84,6 +90,25 @@ namespace Puzzle.Player
 
         // ---------- Helpers ----------
 
+        // Picks the rotation and model for the next placement and rebuilds the ghost to match (keeping its spot).
+        private void PickNext()
+        {
+            Vector2Int size = Building.Size;
+            int turns = size.x == size.y ? Random.Range(0, 4) : Random.Range(0, 2) * 2; // non-square: 0 or 180 only
+            Quaternion turn = Quaternion.Euler(0f, turns * 90f, 0f);
+
+            Vector3 position = _ghost != null ? _ghost.transform.position : Vector3.zero;
+            bool visible = _ghost != null && _ghost.activeSelf;
+            if (_ghost != null) Object.Destroy(_ghost);
+
+            _model = Building.PickPrefab();
+            _ghost = SpawnGhost(Building, _model, _game.Grid.CellSize);
+            // turn around the world up axis on top of the model's own import rotation (Blender models are often -90 on X)
+            _rotation = turn * _ghost.transform.rotation;
+            _ghost.transform.SetPositionAndRotation(position, _rotation);
+            _ghost.SetActive(visible);
+        }
+
         private bool TryGetFootprint(in PointerInfo pointer, out RectInt area)
         {
             area = pointer.Cell.HasValue ? BuildingSystem.FootprintAt(Building, pointer.Cell.Value) : default;
@@ -91,12 +116,12 @@ namespace Puzzle.Player
         }
 
         /// <summary>A preview copy of the building (or its placeholder box) that can't block raycasts or physics.</summary>
-        private static GameObject SpawnGhost(BuildingData building, float cellSize)
+        private static GameObject SpawnGhost(BuildingData building, GameObject model, float cellSize)
         {
             GameObject ghost;
-            if (building.Prefab != null)
+            if (model != null)
             {
-                ghost = Object.Instantiate(building.Prefab);
+                ghost = Object.Instantiate(model);
             }
             else
             {

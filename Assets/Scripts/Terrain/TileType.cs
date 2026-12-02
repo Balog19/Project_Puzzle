@@ -41,6 +41,8 @@ namespace Puzzle.Terrain
         [Tooltip("turn the whole layout by a random angle per tile so tiles don't all look the same")]
         public bool randomLayoutRotation = true;
         public bool randomYRotation = true;
+        [Tooltip("random Y rotation snaps to multiples of this many degrees (90 = only 0/90/180/270). 0 = any angle")]
+        [Range(0f, 180f)] public float yRotationStep = 90f;
 
         [Tooltip("optional: each model gets one of these at random in place of 'Material To Replace' (e.g. different leaf colours)")]
         public Material[] randomMaterials;
@@ -67,7 +69,8 @@ namespace Puzzle.Terrain
         [Header("Properties")]
         [SerializeField] private TileTag tags = TileTag.Ground;
         [SerializeField] private bool buildable = true;
-        [Tooltip("controls fertility of land (production for bildings that use 'Uses Fertility' (1 = normal)")]
+        [Tooltip("multiplies the land's fertility (which varies across the map, 0-100%) for buildings that use 'Uses Fertility'. " +
+                 "1 = the land's own fertility, 0 = nothing grows (e.g. a scorched crater)")]
         [SerializeField, Range(0f, 2f)] private float fertility = 1f;
 
         [Header("Resource")]

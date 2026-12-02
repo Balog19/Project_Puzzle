@@ -70,23 +70,45 @@
 
 /* ---------- Top bar ---------- */
 
+/* Full width across the top. Every column has the same fixed share of the width, and every column has
+   two rows (value + detail) that are always there, so nothing moves when numbers change or details appear. */
 .top-bar {
     position: absolute;
     left: var(--edge);
+    right: var(--edge);
     top: var(--edge);
 }
 
 .top-bar__content {
     flex-direction: row;
-    align-items: center;
+    padding: 8px 20px;
 }
 
 .top-bar__resources {
     flex-direction: row;
+    flex-grow: 3;
+    flex-basis: 0;
 }
 
-.top-bar__item {
-    margin-right: 24px;
+.top-bar__column {
+    flex-grow: 1;
+    flex-basis: 0;
+    min-width: 160px;
+}
+
+.top-bar__value {
+    font-size: 22px;
+    -unity-font-style: bold;
+    white-space: nowrap;
+}
+
+/* Always takes up its row, even when empty. */
+.top-bar__detail {
+    font-size: 16px;
+    color: var(--text-dim);
+    min-height: 22px;
+    margin-top: 2px;
+    white-space: nowrap;
 }
 
 /* ---------- Build menu ---------- */
@@ -170,7 +192,7 @@
 .build-button {
     flex-direction: column;
     align-items: center;
-    width: 96px;
+    width: 150px;
     margin: 0 4px;
     padding: 8px 6px;
     background-color: var(--button-bg);
@@ -213,6 +235,18 @@
 .build-button__name,
 .build-button__cost {
     -unity-text-align: middle-center;
+}
+
+.build-button__name {
+    font-size: 17px;
+    -unity-font-style: bold;
+}
+
+/* One line per resource ("5 Wood" / "10 Money"), so long costs never get squashed. */
+.build-button__cost {
+    font-size: 15px;
+    margin-top: 2px;
+    white-space: normal;
 }
 
 /* ---------- Building info ---------- */

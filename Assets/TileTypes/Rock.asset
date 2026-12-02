@@ -21,12 +21,17 @@ MonoBehaviour:
   resourceAmount: 0
   regrowthPerTick: 0
   decorations:
-    prefabs: []
-    count: 3
-    spread: 0.28
-    positionJitter: 0.05
-    scaleRange: {x: 0.9, y: 1.1}
-    edgePadding: 0.1
-    randomLayoutRotation: 1
+    prefabs:
+    - {fileID: 919132149155446097, guid: e6b405e4513e55640b058547b661046c, type: 3}
+    damageStages: []
+    count: 1
+    spread: 0
+    positionJitter: 0
+    scaleRange: {x: 0.9, y: 1}
+    edgePadding: 0
+    randomLayoutRotation: 0
     randomYRotation: 1
+    yRotationStep: 90
+    randomMaterials: []
+    materialToReplace: {fileID: 0}
   clearedVersion: {fileID: 0}

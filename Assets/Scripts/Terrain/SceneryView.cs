@@ -17,7 +17,7 @@ namespace Puzzle.Terrain
 
         /// <summary>Builds the scenery around <paramref name="grid"/>, <paramref name="margin"/> cells wide on every side.</summary>
         public static SceneryView Create(GridMap grid, TerrainSettings settings, int margin, Material material,
-            float colorVariation, Transform parent)
+            float colorVariation, float fertilityShading, Transform parent)
         {
             int width = grid.Width + margin * 2;
             int height = grid.Height + margin * 2;
@@ -25,8 +25,10 @@ namespace Puzzle.Terrain
             var types = new TileType[width * height];
             var tags = new TileTag[width * height];
             settings.Generate(width, height, types, tags, noiseOffset: new Vector2Int(-margin, -margin));
+            var fertility = new float[width * height];
+            settings.GenerateFertility(width, height, fertility, new Vector2Int(-margin, -margin));
 
-            Texture2D texture = BuildTexture(types, width, height, margin, colorVariation);
+            Texture2D texture = BuildTexture(types, fertility, width, height, margin, colorVariation, fertilityShading);
             Vector3 origin = grid.Origin - new Vector3(margin, 0f, margin) * grid.CellSize;
             Vector3 size = new Vector3(width * grid.CellSize, 0f, height * grid.CellSize);
 
@@ -51,7 +53,8 @@ namespace Puzzle.Terrain
             Bounds = bounds;
         }
 
-        private static Texture2D BuildTexture(TileType[] types, int width, int height, int margin, float colorVariation)
+        private static Texture2D BuildTexture(TileType[] types, float[] fertility, int width, int height, int margin,
+            float colorVariation, float fertilityShading)
         {
             var texture = new Texture2D(width, height, TextureFormat.RGBA32, false)
             {
@@ -66,6 +69,7 @@ namespace Puzzle.Terrain
             {
                 TileType tile = types[y * width + x];
                 Color c = tile != null ? tile.Color : Color.gray;
+                c = TerrainView.ShadeByFertility(c, tile, fertility[y * width + x], fertilityShading);
 
                 // Same per-cell brightness variation as TerrainView, in map coordinates so they match at the edge.
                 int cx = x - margin, cy = y - margin;

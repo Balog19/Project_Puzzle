@@ -89,6 +89,7 @@ namespace Puzzle.Terrain
 
                 GameObject prefab = d.prefabs[rng.Next(d.prefabs.Length)];
                 float yaw = Range(rng, 0f, 360f);
+                if (d.yRotationStep > 0f) yaw = Mathf.Floor(yaw / d.yRotationStep) * d.yRotationStep;
                 float scale = Range(rng, d.scaleRange.x, d.scaleRange.y);
                 Material material = PickMaterial(rng, d.randomMaterials);
                 if (prefab == null) continue;

@@ -16,12 +16,19 @@ MonoBehaviour:
   category: {fileID: 11400000, guid: acdbc8d9568a4e27be2a5548938da032, type: 2}
   icon: {fileID: 0}
   prefab: {fileID: 919132149155446097, guid: 833d6fbc01fc57242931e80612ee17a2, type: 3}
+  prefabVariants:
+  - {fileID: 919132149155446097, guid: ef6fa5a996821d24796d9aa82e1b8dc9, type: 3}
+  - {fileID: 919132149155446097, guid: 07e544978dcd61140b48e05fcb5d79bc, type: 3}
+  - {fileID: 919132149155446097, guid: 80557faa749d59f4b9e0b36cc354baed, type: 3}
+  - {fileID: 919132149155446097, guid: 5b9efa80ea950a9439d1983e534d6a9d, type: 3}
   size: {x: 1, y: 1}
   housingCapacity: 3
   cost:
   - type: {fileID: 11400000, guid: 5589467ea08be774796d7cf53d3693a3, type: 2}
     amount: 5
+  - type: {fileID: 11400000, guid: 00b401acf0f04dbea4369c68bc85b44a, type: 2}
+    amount: 10
   productionPerTick: []
   upkeepPerTick:
   - type: {fileID: 11400000, guid: 00b401acf0f04dbea4369c68bc85b44a, type: 2}
-    amount: 0.005
+    amount: 0.0005

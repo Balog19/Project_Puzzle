@@ -51,6 +51,7 @@ namespace Puzzle.Core
         /// <summary>Road reach between buildings: what houses can take from, what storages collect from.</summary>
         public SupplySystem Supply { get; private set; }
         public FarmSystem Farms { get; private set; }
+        public Puzzle.Population.CitizenView Citizens { get; private set; }
         /// <summary>People, their needs, and housing.</summary>
         public PopulationSystem Population { get; private set; }
 
@@ -91,6 +92,7 @@ namespace Puzzle.Core
             Roads = new RoadSystem(Grid, Buildings);
             Supply = new SupplySystem(Roads, Buildings, Resources, Ticks, config.MaxSupplyRoadDistance);
             Population = new PopulationSystem(config, Resources, Buildings, Ticks, Supply);
+            if (config.ShowCitizens) Citizens = Puzzle.Population.CitizenView.Create(this, CreateChild("Citizens"));
         }
 
         private void Update()

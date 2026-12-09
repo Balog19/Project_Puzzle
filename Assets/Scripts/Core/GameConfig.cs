@@ -77,6 +77,28 @@ namespace Puzzle.Core
         [Tooltip("Money each housed person generates per tick (unless an unmet need blocks their income).")]
         [SerializeField, Min(0f)] private float incomePerTickHoused = 0.02f;
 
+        [Header("Citizens (cosmetic)")]
+        [Tooltip("Show one little walking person per citizen, coloured by how they're doing.")]
+        [SerializeField] private bool showCitizens = true;
+        [Tooltip("Material for the walkers (its colour is replaced). Empty = a plain URP Lit material.")]
+        [SerializeField] private Material citizenMaterial;
+        [Tooltip("Walker width and height, in world units (a cell is Cell Size wide).")]
+        [SerializeField] private Vector2 citizenSize = new Vector2(0.12f, 0.2f);
+        [Tooltip("Walking speed in cells per second (each person varies a little).")]
+        [SerializeField, Min(0.01f)] private float citizenSpeed = 0.35f;
+        [Tooltip("How far from home (in cells) housed people wander.")]
+        [SerializeField, Min(1)] private int citizenWanderRadius = 3;
+        [Tooltip("Death countdown below this many seconds turns a walker red (above it, orange).")]
+        [SerializeField, Min(0f)] private float citizenDyingWarningSeconds = 10f;
+        [Tooltip("Housed and every need met.")]
+        [SerializeField] private Color citizenHappyColor = new Color32(0x4C, 0xC9, 0x6A, 0xFF);
+        [Tooltip("Housed, a need unmet, but not in danger of dying yet.")]
+        [SerializeField] private Color citizenUnhappyColor = new Color32(0xF2, 0xD4, 0x4A, 0xFF);
+        [Tooltip("Death countdown running.")]
+        [SerializeField] private Color citizenStarvingColor = new Color32(0xF2, 0x91, 0x3A, 0xFF);
+        [Tooltip("Homeless, or about to die.")]
+        [SerializeField] private Color citizenDyingColor = new Color32(0xE5, 0x48, 0x4D, 0xFF);
+
         public int GridWidth => gridWidth;
         public int GridHeight => gridHeight;
         public float CellSize => cellSize;
@@ -110,5 +132,14 @@ namespace Puzzle.Core
 
         public ResourceType Money => money;
         public float IncomePerTickHoused => incomePerTickHoused;
+
+        public bool ShowCitizens => showCitizens;
+        public Material CitizenMaterial => citizenMaterial;
+        public Vector2 CitizenSize => citizenSize;
+        public float CitizenSpeed => citizenSpeed;
+        public int CitizenWanderRadius => citizenWanderRadius;
+        public float CitizenDyingWarningSeconds => citizenDyingWarningSeconds;
+        /// <summary>Walker colours from best to worst: happy, unhappy, starving, dying/homeless.</summary>
+        public Color[] CitizenColors => new[] { citizenHappyColor, citizenUnhappyColor, citizenStarvingColor, citizenDyingColor };
     }
 }

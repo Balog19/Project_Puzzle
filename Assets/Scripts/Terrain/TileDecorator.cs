@@ -21,18 +21,22 @@ namespace Puzzle.Terrain
 
         internal GameObject FullPrefab { get; }
         internal Vector3 Position { get; }
+        /// <summary>The random turn only; each model's own root rotation is added when it spawns.</summary>
         internal Quaternion Rotation { get; }
+        /// <summary>The random size (1 = as modelled); multiplied with each model's own root scale.</summary>
+        internal float SizeFactor { get; }
         internal Material Material { get; }
         internal Transform Parent { get; }
 
         internal TileDecoration(GameObject model, GameObject fullPrefab, Vector3 position, Quaternion rotation,
-            Material material, Transform parent)
+            float sizeFactor, Material material, Transform parent)
         {
             Model = model;
             BaseScale = model.transform.localScale;
             FullPrefab = fullPrefab;
             Position = position;
             Rotation = rotation;
+            SizeFactor = sizeFactor;
             Material = material;
             Parent = parent;
             Stage = 0;
@@ -96,10 +100,9 @@ namespace Puzzle.Terrain
 
                 Vector3 position = center + new Vector3(p.x, 0f, p.y);
                 Quaternion rotation = d.randomYRotation ? Quaternion.Euler(0f, yaw, 0f) : Quaternion.identity;
-                GameObject model = Object.Instantiate(prefab, position, rotation, parent);
-                model.transform.localScale *= scale;
+                GameObject model = Spawn(prefab, position, rotation, scale, parent);
                 if (material != null) ReplaceMaterial(model, d.materialToReplace, material);
-                into.Add(new TileDecoration(model, prefab, position, rotation, material, parent));
+                into.Add(new TileDecoration(model, prefab, position, rotation, scale, material, parent));
             }
         }
 
@@ -167,10 +170,19 @@ namespace Puzzle.Terrain
             GameObject prefab = stage == 0 ? tree.FullPrefab : d.damageStages[stage - 1];
             if (prefab == null) return;
 
-            GameObject model = Object.Instantiate(prefab, tree.Position, tree.Rotation, tree.Parent);
-            model.transform.localScale = tree.BaseScale;
+            GameObject model = Spawn(prefab, tree.Position, tree.Rotation, tree.SizeFactor, tree.Parent);
             if (tree.Material != null) ReplaceMaterial(model, d.materialToReplace, tree.Material);
             tree.Model = model;
+        }
+
+        // turns and scales on top of the model's own root transform: a Blender FBX with a single object keeps its
+        // "lay it flat" -90 X rotation, scale and height on the root, so replacing them would tip it over or sink it
+        private static GameObject Spawn(GameObject prefab, Vector3 position, Quaternion turn, float size, Transform parent)
+        {
+            position.y += prefab.transform.position.y * size; // height above the ground as modelled; x/z stay centred
+            GameObject model = Object.Instantiate(prefab, position, turn * prefab.transform.rotation, parent);
+            model.transform.localScale = prefab.transform.localScale * size;
+            return model;
         }
 
         private static void Shrink(List<TileDecoration> trees, float fullness)

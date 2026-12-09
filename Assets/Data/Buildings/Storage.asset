@@ -15,7 +15,8 @@ MonoBehaviour:
   displayName: Storage
   category: {fileID: 11400000, guid: 8d34a602bb6c425bbc2ea4d385861186, type: 2}
   icon: {fileID: 0}
-  prefab: {fileID: 919132149155446097, guid: 3084d1fd0cffa0042ac2bd8a124abc8e, type: 3}
+  prefab: {fileID: 919132149155446097, guid: 14e2f722868e1654f97d383b29f9b7bd, type: 3}
+  prefabVariants: []
   size: {x: 2, y: 2}
   housingCapacity: 0
   cost:
@@ -24,9 +25,25 @@ MonoBehaviour:
   - type: {fileID: 11400000, guid: 00b401acf0f04dbea4369c68bc85b44a, type: 2}
     amount: 25
   productionPerTick: []
+  productionIntervalTicks: 0
   upkeepPerTick:
   - type: {fileID: 11400000, guid: 00b401acf0f04dbea4369c68bc85b44a, type: 2}
     amount: 0.002
+  requiredTags: 0
+  requireAnyTags: 0
+  forbiddenTags: 8
+  ignoreUnbuildable: 0
+  clearDecorations: 1
+  convertToClearedTile: 0
+  tileBonuses: []
+  usesFertility: 0
+  harvestTag: 0
+  harvestRadius: 3
+  harvestAmount: 1
+  harvestIntervalTicks: 200
+  fieldBuilding: {fileID: 0}
+  maxFields: 6
+  fieldsForFullOutput: 5
   isStorage: 1
   storageCollectPerTick: 1
   isRoad: 0
